@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/Card'
 import { SkeletonTableRows } from '@/components/ui/Skeleton'
 import { Tooltip } from '@/components/ui/Tooltip'
@@ -113,6 +114,24 @@ export default function Calls() {
   const [showDateMenu, setShowDateMenu] = useState(false)
   const [hoverInfo, setHoverInfo] = useState<{ phone: string; x: number; y: number } | null>(null)
   const dateMenuRef = useRef<HTMLDivElement>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linkedCallId = searchParams.get('call')
+  const openedFromLink = useRef(false)
+
+  // Enlace directo desde el Inicio ("Por llamar"): /calls?call=<id> abre esa llamada.
+  useEffect(() => {
+    if (!user || !linkedCallId) return
+    supabase.from('call_logs').select(COLS).eq('user_id', user.id).eq('call_id', linkedCallId).maybeSingle()
+      .then(({ data }) => { if (data) { openedFromLink.current = true; setSelected(data as CallRow) } })
+  }, [user, linkedCallId])
+
+  // Al cerrar ese detalle se quita el enlace, para que no se vuelva a abrir al recargar.
+  useEffect(() => {
+    if (!selected && openedFromLink.current) {
+      openedFromLink.current = false
+      setSearchParams({}, { replace: true })
+    }
+  }, [selected, setSearchParams])
 
   useEffect(() => {
     if (!user) return

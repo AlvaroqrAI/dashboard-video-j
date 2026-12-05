@@ -6,6 +6,7 @@ interface AgentRow {
   id: string
   retell_agent_id: string | null
   name: string
+  assistant_name: string
   status: 'active' | 'paused'
 }
 
@@ -45,7 +46,7 @@ export default function Agents() {
     if (!user) return
     supabase
       .from('agents')
-      .select('id, retell_agent_id, name, status')
+      .select('id, retell_agent_id, name, assistant_name, status')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
@@ -103,6 +104,7 @@ export default function Agents() {
   }
 
   const agent = agents[0]
+  const assistant = agent?.assistant_name || 'Sara'
 
   return (
     <div style={{ padding: '2rem' }}>
@@ -141,7 +143,7 @@ export default function Agents() {
               }}>
                 <img
                   src="/sara-avatar.png"
-                  alt="Sara"
+                  alt={assistant}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }}
                   onError={(e) => {
                     const el = e.currentTarget
@@ -156,6 +158,18 @@ export default function Agents() {
                   }}
                 />
               </div>
+              {/* La ilustración lleva el rótulo "Sara" dibujado abajo: para otros
+                  nombres se tapa con un rótulo propio del mismo estilo. */}
+              {assistant !== 'Sara' && (
+                <div style={{
+                  position: 'absolute', left: 2, bottom: 2, width: 128, padding: '7px 10px',
+                  background: '#0D0E14', borderTop: '1px solid rgba(124,111,224,0.45)',
+                  borderRight: '1px solid rgba(124,111,224,0.45)', borderRadius: '0 8px 0 16px'
+                }}>
+                  <div style={{ fontSize: 17, color: '#F1F0F5', lineHeight: 1.1 }}>{assistant}</div>
+                  <div style={{ fontSize: 9, color: '#8B8A9E' }}>Recepción</div>
+                </div>
+              )}
               {/* Badge de estado sobre la viñeta */}
               <div style={{
                 position: 'absolute', top: 8, right: 8, display: 'flex', alignItems: 'center', gap: 5,
@@ -173,9 +187,9 @@ export default function Agents() {
             {/* Info a la derecha */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
               <h2 style={{ fontSize: 22, fontWeight: 800, color: '#F1F0F5', margin: 0, letterSpacing: '-0.01em' }}>
-                Sara <span style={{ color: '#9B8FEF' }}>— Recepcionista IA</span>
+                {assistant} <span style={{ color: '#9B8FEF' }}>— Recepcionista IA</span>
               </h2>
-              <p style={{ fontSize: 13, color: '#8B8A9E', marginTop: 4 }}>{agent.name}</p>
+              <p style={{ fontSize: 13, color: '#8B8A9E', marginTop: 4 }}>Atiende las llamadas de tu taller</p>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: '1rem' }}>
               <span style={{

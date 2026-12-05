@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { DEMO_MODE } from '@/lib/demo'
 import { useBusinessHours, isOutOfHours } from '@/lib/businessHours'
+import PorLlamar from '@/components/PorLlamar'
 
 interface CallLog {
   call_id: string
@@ -204,6 +205,8 @@ export default function Dashboard() {
           <div style={statDelta}>Tiempo gestionado sin interrupciones</div>
         </div>
       </div>
+
+      {!isDemo && <PorLlamar />}
 
       {/* Fila 2: gráfico área + estado sistema */}
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>

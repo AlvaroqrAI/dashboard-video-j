@@ -16,6 +16,7 @@
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { adminClient } from '../_shared/auth.ts'
 import { decrypt } from '../_shared/crypto.ts'
+import { enviarCorreo, filas, horaMadrid, marco, tipoLegible } from '../_shared/avisos.ts'
 
 const FIVE_MIN_MS = 5 * 60 * 1000
 
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
   // devolvería error con >1 fila y descartaría la llamada.
   const { data: agents } = await admin
     .from('agents')
-    .select('user_id, name')
+    .select('user_id, name, notify_email')
     .eq('retell_agent_id', agentId)
     .order('created_at', { ascending: true })
     .limit(1)
@@ -177,6 +178,48 @@ Deno.serve(async (req) => {
   if (error) {
     console.error('[retell-webhook] error guardando call_log:', error.message)
     return json({ error: error.message }, 500)
+  }
+
+  // Aviso por correo al taller: una vez por llamada, con el análisis ya hecho,
+  // y solo si el agente dejó una solicitud (no las dudas generales sin datos).
+  const datos = (analysis.custom_analysis_data ?? {}) as Record<string, unknown>
+  const tipo = datos.tipo_solicitud as string | undefined
+  const conDatos = Boolean(datos.nombre_cliente || datos.telefono_contacto)
+  if (event === 'call_analyzed' && agent.notify_email && conDatos && tipo !== 'duda_general') {
+    // Reclama el envío de forma atómica: si otro reintento ya lo marcó, no se repite.
+    const { data: claimed } = await admin
+      .from('call_logs')
+      .update({ notified_at: new Date().toISOString() })
+      .eq('call_id', callId)
+      .is('notified_at', null)
+      .select('call_id')
+    if (claimed?.length) {
+      const cliente = datos.es_cliente === true ? 'Sí' : datos.es_cliente === false ? 'No, primera vez' : ''
+      const cuerpo =
+        filas([
+          ['Tipo', tipoLegible(tipo)],
+          ['Nombre', datos.nombre_cliente],
+          ['Teléfono', datos.telefono_contacto || row.from_number],
+          ['Vehículo', datos.vehiculo],
+          ['Motivo', datos.motivo],
+          ['¿Ya es cliente?', cliente],
+          ['Seguro / renting', datos.seguro_renting],
+          ['Llamada', horaMadrid(row.start_timestamp)],
+        ]) +
+        (row.call_summary
+          ? `<p style="font-size:14px;margin:16px 0 0"><b>Resumen:</b> ${String(row.call_summary).replace(/</g, '&lt;')}</p>`
+          : '') +
+        (row.recording_url
+          ? `<p style="font-size:14px;margin:8px 0 0"><a href="${row.recording_url}">Escuchar la grabación</a></p>`
+          : '')
+      const asunto = `${tipoLegible(tipo)} · ${datos.nombre_cliente ?? 'Nueva solicitud'}`
+      const fallo = await enviarCorreo(agent.notify_email, asunto, marco(asunto, cuerpo))
+      if (fallo) {
+        console.error('[retell-webhook] aviso no enviado:', fallo)
+        // Se libera la marca para que un reintento de Retell lo vuelva a intentar.
+        await admin.from('call_logs').update({ notified_at: null }).eq('call_id', callId)
+      }
+    }
   }
   return json({ ok: true })
 })

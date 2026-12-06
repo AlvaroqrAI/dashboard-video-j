@@ -206,8 +206,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {!isDemo && <PorLlamar />}
-
       {/* Fila 2: gráfico área + estado sistema */}
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
         <div style={{ ...card }}>
@@ -308,7 +306,12 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Actividad reciente */}
+        {/* Por llamar (datos reales) · Actividad reciente (solo demo) */}
+        {!isDemo ? (
+          <div style={{ ...card, overflow: 'hidden', padding: 0, display: 'flex', flexDirection: 'column' }}>
+            <PorLlamar />
+          </div>
+        ) : (
         <div style={{ ...card, overflow: 'hidden' }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#F1F0F5', marginBottom: 12 }}>Actividad reciente</div>
           {calls.length === 0 && (
@@ -335,6 +338,7 @@ export default function Dashboard() {
             })}
           </div>
         </div>
+        )}
 
       </div>
     </div>

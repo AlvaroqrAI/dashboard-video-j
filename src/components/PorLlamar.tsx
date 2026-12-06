@@ -62,21 +62,25 @@ export default function PorLlamar() {
       })
   }, [user])
 
-  if (!rows || rows.length === 0) return null
-
+  // Va dentro de una tarjeta del Inicio: solo pinta su contenido.
   return (
-    <div style={{ background: '#181922', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+    <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 18px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#F1F0F5' }}>Por llamar</div>
-          <div style={{ fontSize: 11, color: '#4A4960', marginTop: 2 }}>Clientes que dejaron sus datos al asistente · últimos 7 días</div>
+          <div style={{ fontSize: 11, color: '#4A4960', marginTop: 2 }}>Dejaron sus datos · últimos 7 días</div>
         </div>
-        <span style={{ fontSize: 11, fontWeight: 700, color: '#9B8FEF', background: 'rgba(124,111,224,0.14)', border: '1px solid rgba(124,111,224,0.35)', borderRadius: 999, padding: '2px 10px' }}>
-          {rows.length}
-        </span>
+        {rows && rows.length > 0 && (
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#9B8FEF', background: 'rgba(124,111,224,0.14)', border: '1px solid rgba(124,111,224,0.35)', borderRadius: 999, padding: '2px 10px' }}>
+            {rows.length}
+          </span>
+        )}
       </div>
-      <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-        {rows.map(r => {
+      {rows && rows.length === 0 && (
+        <div style={{ fontSize: 11, color: '#4A4960', textAlign: 'center', padding: '20px 0' }}>Nadie pendiente de llamar</div>
+      )}
+      <div style={{ maxHeight: 300, overflowY: 'auto' }}>
+        {(rows ?? []).map(r => {
           const d = r.datos ?? {}
           const tipo = TIPOS[d.tipo_solicitud ?? ''] ?? 'Solicitud'
           const tel = d.telefono_contacto || r.from_number || ''
@@ -85,13 +89,13 @@ export default function PorLlamar() {
               key={r.call_id}
               type="button"
               onClick={() => navigate(`/calls?call=${encodeURIComponent(r.call_id)}`)}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 18px', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
               onMouseEnter={e => (e.currentTarget.style.background = 'rgba(124,111,224,0.06)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#9B8FEF', flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#F1F0F5' }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#F1F0F5', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {d.nombre_cliente || 'Sin nombre'}
                   <span style={{ fontWeight: 400, color: '#8B8A99' }}>{tel ? ` · ${tel}` : ''}</span>
                 </div>
@@ -104,6 +108,6 @@ export default function PorLlamar() {
           )
         })}
       </div>
-    </div>
+    </>
   )
 }

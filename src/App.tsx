@@ -17,6 +17,7 @@ import Dashboard from '@/pages/Dashboard'
 import Agents from '@/pages/Agents'
 import Calls from '@/pages/Calls'
 import Solicitudes from '@/pages/Solicitudes'
+import Informes from '@/pages/Informes'
 import PhoneNumbers from '@/pages/PhoneNumbers'
 import Billing from '@/pages/Billing'
 import Settings from '@/pages/Settings'
@@ -73,6 +74,7 @@ export default function App() {
                   <Route path="agents" element={<Agents />} />
                   <Route path="calls" element={<Calls />} />
                   <Route path="solicitudes" element={<Solicitudes />} />
+                  <Route path="informes" element={<Informes />} />
                   <Route path="phone-numbers" element={<PhoneNumbers />} />
                   <Route path="billing" element={<Billing />} />
                   <Route path="settings" element={<Settings />} />

@@ -2,6 +2,7 @@ import { useParams, Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { Card, PageHeader } from '@/components/ui/Card'
 import { supabase, invokeFunction } from '@/lib/supabase'
+import InformesCliente from '@/components/admin/InformesCliente'
 
 interface ClientProfile {
   id: string
@@ -463,6 +464,9 @@ export default function ClientDetail() {
           Ver todas las llamadas →
         </Link>
       </Card>
+
+      {/* Informes que verá el taller */}
+      <InformesCliente userId={client.id} />
 
       {/* Enviar alerta */}
       <Card className="mb-6">

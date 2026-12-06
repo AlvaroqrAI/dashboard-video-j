@@ -1,7 +1,8 @@
-import React, { useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { Tooltip } from '@/components/ui/Tooltip'
+import { SOLICITUDES_CAMBIADAS, cargarSolicitudes } from '@/lib/solicitudes'
 
 const icons: Record<string, React.ReactElement> = {
   home: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>,
@@ -16,10 +17,11 @@ const icons: Record<string, React.ReactElement> = {
   ring: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M6.2 6.2l3.4 3.4M17.8 6.2l-3.4 3.4M6.2 17.8l3.4-3.4M17.8 17.8l-3.4-3.4"/></svg>,
   building: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 21v-4h6v4M8 7h1M15 7h1M8 11h1M15 11h1M8 15h1M15 15h1"/></svg>,
   gear: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>,
+  inbox: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6L5.5 5Z"/></svg>,
   car: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 16V11l2-5h12l2 5v5"/><path d="M4 16h16M6 16v2M18 16v2"/><circle cx="7.5" cy="16" r="1.3"/><circle cx="16.5" cy="16" r="1.3"/></svg>,
 }
 
-interface NavItem { to: string; label: string; end?: boolean; icon: React.ReactElement; tag?: string; dot?: string }
+interface NavItem { to: string; label: string; end?: boolean; icon: React.ReactElement; tag?: string; dot?: string; badge?: 'solicitudes' }
 
 const navGroups: { label: string; items: NavItem[] }[] = [
   {
@@ -27,6 +29,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/', label: 'Inicio', end: true, icon: icons.grid, dot: '#34D399' },
       { to: '/calls', label: 'Llamadas', icon: icons.phone },
+      { to: '/solicitudes', label: 'Solicitudes', icon: icons.inbox, badge: 'solicitudes' },
       { to: '/conversaciones', label: 'Conversaciones', icon: icons.chat, tag: 'En desarrollo' },
       { to: '/calendar', label: 'Calendario', icon: icons.calendar },
     ],
@@ -65,6 +68,18 @@ export default function Sidebar() {
   const location = useLocation()
   const navRef = useRef<HTMLElement>(null)
   const [indicator, setIndicator] = useState<{ top: number; height: number } | null>(null)
+  const [pendientes, setPendientes] = useState(0)
+
+  // Contador de solicitudes por llamar: al entrar, al cambiar de página y cuando
+  // la página de Solicitudes cambia un estado.
+  useEffect(() => {
+    if (!user) return
+    const cargar = () => cargarSolicitudes(user.id, 60)
+      .then(rs => setPendientes(rs.filter(r => r.estado === 'pendiente').length))
+    void cargar()
+    window.addEventListener(SOLICITUDES_CAMBIADAS, cargar)
+    return () => window.removeEventListener(SOLICITUDES_CAMBIADAS, cargar)
+  }, [user, location.pathname])
 
   useLayoutEffect(() => {
     const navEl = navRef.current
@@ -179,6 +194,11 @@ export default function Sidebar() {
                   <>
                     <span style={{ opacity: 0.7, display: 'flex', alignItems: 'center' }}>{item.icon}</span>{item.label}
                     {item.tag && <span style={{ marginLeft: 'auto', fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: isActive ? 'rgba(255,255,255,0.85)' : '#9B8FEF' }}>{item.tag}</span>}
+                    {item.badge === 'solicitudes' && pendientes > 0 && (
+                      <span style={{ marginLeft: 'auto', minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: isActive ? 'rgba(255,255,255,0.9)' : '#7C6FE0', color: isActive ? '#7C6FE0' : '#fff', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {pendientes}
+                      </span>
+                    )}
                     {item.dot && <span style={{ marginLeft: 'auto', width: 6, height: 6, borderRadius: '50%', background: item.dot, display: 'inline-block' }} />}
                   </>
                 )}

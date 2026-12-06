@@ -5,6 +5,7 @@ const pageLabels: Record<string, string> = {
   '/': 'Inicio',
   '/agents': 'Mi Agente',
   '/calls': 'Llamadas',
+  '/solicitudes': 'Solicitudes',
   '/calendar': 'Calendario',
   '/billing': 'Facturación',
   '/settings': 'Ajustes',

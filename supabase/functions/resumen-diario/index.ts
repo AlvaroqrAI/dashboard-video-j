@@ -33,11 +33,11 @@ Deno.serve(async (req) => {
       .map((c) => {
         const d = ((c.raw as Record<string, any>)?.call_analysis?.custom_analysis_data ?? {}) as Record<string, unknown>
         const min = Math.max(1, Math.round((c.duration_ms ?? 0) / 60000))
-        return `<tr style="border-top:1px solid #e6e6ec">
+        return `<tr style="border-top:1px solid #2A2B36">
 <td style="padding:8px 10px 8px 0;white-space:nowrap;vertical-align:top">${esc(horaMadrid(c.start_timestamp))}</td>
 <td style="padding:8px 10px 8px 0;vertical-align:top">${esc(tipoLegible(d.tipo_solicitud))}</td>
-<td style="padding:8px 10px 8px 0;vertical-align:top">${esc(d.nombre_cliente ?? '')}<br><span style="color:#6f6d82">${esc(d.telefono_contacto ?? c.from_number ?? '')}</span></td>
-<td style="padding:8px 0;vertical-align:top">${esc(d.motivo ?? c.call_summary ?? '')}<br><span style="color:#6f6d82">${esc(d.vehiculo ?? '')} · ${min} min</span></td>
+<td style="padding:8px 10px 8px 0;vertical-align:top">${esc(d.nombre_cliente ?? '')}<br><span style="color:#8B8A99">${esc(d.telefono_contacto ?? c.from_number ?? '')}</span></td>
+<td style="padding:8px 0;vertical-align:top">${esc(d.motivo ?? c.call_summary ?? '')}<br><span style="color:#8B8A99">${esc(d.vehiculo ?? '')} · ${min} min</span></td>
 </tr>`
       })
       .join('')
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const cuerpo = lista.length
       ? `<p style="font-size:14px;margin:0 0 12px">Hoy el asistente ha atendido <b>${lista.length}</b> llamada${lista.length === 1 ? '' : 's'}.</p>
 <table style="border-collapse:collapse;font-size:13px;width:100%">
-<tr style="color:#6f6d82;text-align:left"><th style="padding:0 10px 6px 0">Hora</th><th style="padding:0 10px 6px 0">Tipo</th><th style="padding:0 10px 6px 0">Cliente</th><th style="padding:0 0 6px">Motivo</th></tr>
+<tr style="color:#8B8A99;text-align:left"><th style="padding:0 10px 6px 0">Hora</th><th style="padding:0 10px 6px 0">Tipo</th><th style="padding:0 10px 6px 0">Cliente</th><th style="padding:0 0 6px">Motivo</th></tr>
 ${filas}</table>`
       : `<p style="font-size:14px">Hoy el asistente no ha atendido ninguna llamada.</p>`
 

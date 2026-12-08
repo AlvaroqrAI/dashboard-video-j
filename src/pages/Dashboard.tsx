@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext'
 import { DEMO_MODE } from '@/lib/demo'
 import { useBusinessHours, isOutOfHours } from '@/lib/businessHours'
 import PorLlamar from '@/components/PorLlamar'
+import { cargarSolicitudes, SOLICITUDES_CAMBIADAS, type Solicitud } from '@/lib/solicitudes'
 
 interface CallLog {
   call_id: string
@@ -104,6 +105,17 @@ export default function Dashboard() {
       .then(({ data }) => setApptDates((data ?? []).map((d: { appointment_date: string }) => d.appointment_date)))
   }, [user, days])
 
+  // Solicitudes del periodo y las que siguen pendientes de llamar (se refresca al marcarlas).
+  const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
+  useEffect(() => {
+    if (!user || DEMO_MODE) return
+    const cargar = () => { void cargarSolicitudes(user.id, days).then(setSolicitudes) }
+    cargar()
+    window.addEventListener(SOLICITUDES_CAMBIADAS, cargar)
+    return () => window.removeEventListener(SOLICITUDES_CAMBIADAS, cargar)
+  }, [user, days])
+  const porLlamar = solicitudes.filter(s => s.estado === 'pendiente').length
+
   const isDemo = DEMO_MODE && rawCalls.length === 0
   const calls = isDemo ? DEMO_CALLS : rawCalls
 
@@ -183,7 +195,7 @@ export default function Dashboard() {
       </div>
 
       {/* Métricas de hoy */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', background: '#181922', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', background: '#181922', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
         <div style={statBox}>
           <div style={statLabel}>Llamadas atendidas</div>
           <div style={statVal}>{total}</div>
@@ -198,6 +210,16 @@ export default function Dashboard() {
           <div style={statLabel}>Fuera de horario</div>
           <div style={statVal}>{fueraHorario}</div>
           <div style={statDelta}>Atendidas sin agente = 0</div>
+        </div>
+        <div style={statBox}>
+          <div style={statLabel}>Solicitudes</div>
+          <div style={statVal}>{solicitudes.length}</div>
+          <div style={statDelta}>Recogidas por el asistente</div>
+        </div>
+        <div style={statBox}>
+          <div style={statLabel}>Por llamar ahora</div>
+          <div style={{ ...statVal, color: porLlamar > 0 ? '#FBBF24' : '#F1F0F5' }}>{porLlamar}</div>
+          <div style={statDelta}>Solicitudes pendientes</div>
         </div>
         <div style={{ ...statBox, borderRight: 'none' }}>
           <div style={statLabel}>Duración total</div>

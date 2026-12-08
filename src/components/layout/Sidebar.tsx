@@ -147,9 +147,8 @@ export default function Sidebar() {
         <div style={{ padding: '8px 10px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div>
             <div style={{ fontSize: 10, color: '#8B8A99', marginBottom: 4 }}>Viendo la cuenta de</div>
-            <select value={profile.viendo_como ?? ''} onChange={e => { void verComo(e.target.value || null).then(() => navigate('/')) }}
+            <select value={profile.viendo_como ?? ''} onChange={e => { if (e.target.value) void verComo(e.target.value).then(() => navigate('/')) }}
               style={{ width: '100%', background: '#13141C', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '6px 8px', fontSize: 12, color: '#F1F0F5', colorScheme: 'dark', fontFamily: 'inherit' }}>
-              <option value="">Mi cuenta (admin)</option>
               {clientes.map(c => <option key={c.id} value={c.id}>{c.full_name || c.email}</option>)}
             </select>
           </div>

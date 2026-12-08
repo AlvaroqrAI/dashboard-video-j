@@ -4,8 +4,11 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts'
 import DateRangeFilter from '@/components/ui/DateRangeFilter'
-import { computeRangedMetrics, rangeLabel, type RangeState } from '@/lib/metrics'
+import { computeMetricsFromCalls, rangeLabel, type RangeState } from '@/lib/metrics'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/context/AuthContext'
+
+interface LlamadaReal { user_id: string; start_timestamp: string | null; cost_cents: number | null; is_appointment: boolean | null }
 
 interface ClientRow {
   id: string
@@ -46,16 +49,36 @@ const S = {
 
 export default function AdminDashboard() {
   const [range, setRange] = useState<RangeState>({ preset: 'week' })
-  const metrics = useMemo(() => computeRangedMetrics(range), [range])
   const label = rangeLabel(range)
   const navigate = useNavigate()
+  const { verComo } = useAuth()
 
   const [clients, setClients] = useState<ClientRow[]>([])
   const [selectedClient, setSelectedClient] = useState<string>('all')
   const [activeTallers, setActiveTallers] = useState(0)
-  const [totalCalls, setTotalCalls] = useState<number | null>(null)
-  const [totalAppointments, setTotalAppointments] = useState(0)
+  const [llamadas, setLlamadas] = useState<LlamadaReal[]>([])
   const TICKET_AVG = 200 // € por cita estimada
+
+  // Llamadas reales: telefónicas y de agentes asignados a un cliente (sin demos ni pruebas web).
+  useEffect(() => {
+    void (async () => {
+      const { data: ags } = await supabase.from('agents').select('retell_agent_id').not('retell_agent_id', 'is', null)
+      const ids = (ags ?? []).map(a => a.retell_agent_id as string)
+      if (!ids.length) { setLlamadas([]); return }
+      const { data } = await supabase.from('call_logs')
+        .select('user_id, start_timestamp, cost_cents, is_appointment')
+        .eq('call_type', 'phone_call').in('agent_id', ids)
+      setLlamadas((data ?? []) as LlamadaReal[])
+    })()
+  }, [])
+
+  const delCliente = useMemo(
+    () => selectedClient === 'all' ? llamadas : llamadas.filter(l => l.user_id === selectedClient),
+    [llamadas, selectedClient],
+  )
+  const metrics = useMemo(() => computeMetricsFromCalls(delCliente, range), [delCliente, range])
+  const totalCalls = delCliente.length
+  const totalAppointments = delCliente.filter(l => l.is_appointment).length
 
   useEffect(() => {
     supabase
@@ -70,22 +93,9 @@ export default function AdminDashboard() {
       .eq('role', 'client').is('owner_id', null)
       .eq('payment_method_added', true)
       .then(({ count }) => setActiveTallers(count ?? 0))
-
-    supabase
-      .from('calls')
-      .select('id', { count: 'exact', head: true })
-      .then(({ count, error }) => {
-        if (!error && count !== null) setTotalCalls(count)
-      })
-
-    supabase
-      .from('calls')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_appointment', true)
-      .then(({ count }) => setTotalAppointments(count ?? 0))
   }, [])
 
-  const realCalls = totalCalls ?? 0
+  const realCalls = totalCalls
   const mensual = totalAppointments * TICKET_AVG
   const anual = mensual * 12
 
@@ -98,7 +108,7 @@ export default function AdminDashboard() {
     {
       label: 'Llamadas gestionadas', value: realCalls.toLocaleString('es-ES'), color: '#7C6FE0', iconKey: 'phone',
       badge: { text: `${totalAppointments} citas`, bg: 'rgba(124,111,224,0.12)', color: '#7C6FE0' },
-      sub: 'total acumulado de todos los talleres',
+      sub: selectedClient === 'all' ? 'llamadas reales de todos los talleres (sin demos)' : 'llamadas reales de este taller (sin demos)',
     },
     {
       label: 'Facturación pot. mensual', value: `${mensual.toLocaleString('es-ES')} €`, color: '#34D399', iconKey: 'euro',
@@ -162,7 +172,7 @@ export default function AdminDashboard() {
             </div>
             {selectedClient !== 'all' && (
               <button
-                onClick={() => navigate('/')}
+                onClick={() => { void verComo(selectedClient).then(() => navigate('/')) }}
                 style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(52,211,153,0.3)', background: 'rgba(52,211,153,0.08)', color: '#34D399', fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
               >
                 Ver panel →

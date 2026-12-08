@@ -19,9 +19,9 @@ interface ClientOption {
 }
 
 const inputCls =
-  'border border-black bg-white px-3 py-2.5 text-sm outline-none focus:border-black focus:ring-0'
+  'border border-white/10 bg-[#13141C] px-3 py-2.5 text-sm outline-none focus:border-[#7C6FE0] focus:ring-0'
 const btnCls =
-  'bg-black px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white hover:bg-neutral-800 disabled:opacity-40'
+  'rounded-lg bg-[#7C6FE0] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#6B5ED0] disabled:opacity-40'
 
 export default function AdminAgents() {
   const [agents, setAgents] = useState<AgentRow[]>([])
@@ -192,7 +192,7 @@ export default function AdminAgents() {
       {feedback && (
         <p
           className={`mb-4 text-xs font-bold uppercase tracking-wide ${
-            feedback.ok ? 'text-black' : 'text-red-600'
+            feedback.ok ? 'text-[#F1F0F5]' : 'text-[#F87171]'
           }`}
         >
           {feedback.text}
@@ -201,7 +201,7 @@ export default function AdminAgents() {
 
       {showForm && (
         <Card className="mb-4">
-          <h2 className="mb-6 text-xs font-bold uppercase tracking-[0.15em] text-black">
+          <h2 className="mb-6 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]">
             {editingId ? 'Editar agente' : 'Nuevo agente'}
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -253,7 +253,7 @@ export default function AdminAgents() {
                   : 'Crear agente'}
             </button>
             {feedback && !feedback.ok && (
-              <span className="border border-black bg-black px-3 py-2 text-xs font-bold uppercase tracking-wide text-white">
+              <span className="border border-white/10 bg-[#7C6FE0] px-3 py-2 text-xs font-bold uppercase tracking-wide text-white">
                 {feedback.text}
               </span>
             )}
@@ -263,30 +263,30 @@ export default function AdminAgents() {
 
       <Card className="p-0">
         {loading ? (
-          <p className="px-5 py-6 text-xs uppercase tracking-[0.2em] text-neutral-500">
+          <p className="px-5 py-6 text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
             Cargando…
           </p>
         ) : agents.length === 0 ? (
-          <p className="px-5 py-6 text-xs uppercase tracking-[0.2em] text-neutral-500">
+          <p className="px-5 py-6 text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
             Aún no hay agentes.
           </p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b-2 border-black text-left">
-                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+              <tr className="border-b-2 border-white/10 text-left">
+                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Agente
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Cliente
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Agent ID
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Estado
                 </th>
-                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Webhook
                 </th>
                 <th className="px-5 py-3"></th>
@@ -296,21 +296,21 @@ export default function AdminAgents() {
               {agents.map((a) => (
                 <tr
                   key={a.id}
-                  className="border-b border-neutral-200 last:border-0 hover:bg-neutral-50"
+                  className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]"
                 >
-                  <td className="px-5 py-4 font-bold text-black">{a.name}</td>
-                  <td className="px-5 py-4 text-neutral-600">
+                  <td className="px-5 py-4 font-bold text-[#F1F0F5]">{a.name}</td>
+                  <td className="px-5 py-4 text-[#C4C3D0]">
                     {clientName(a.user_id)}
                   </td>
-                  <td className="px-5 py-4 font-mono text-xs text-neutral-500">
+                  <td className="px-5 py-4 font-mono text-xs text-[#8B8A99]">
                     {a.retell_agent_id || '—'}
                   </td>
                   <td className="px-5 py-4">
                     <span
-                      className={`border border-black px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
+                      className={`border border-white/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
                         a.status === 'active'
-                          ? 'bg-black text-white'
-                          : 'bg-white text-black'
+                          ? 'bg-[#7C6FE0] text-white'
+                          : 'bg-[#13141C] text-[#F1F0F5]'
                       }`}
                     >
                       {a.status === 'active' ? 'Activo' : 'Pausado'}
@@ -318,11 +318,11 @@ export default function AdminAgents() {
                   </td>
                   <td className="px-5 py-4">
                     {a.webhook_url ? (
-                      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-black">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#F1F0F5]">
                         ✓ Conectado
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-400">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#8B8A99]">
                         Sin configurar
                       </span>
                     )}
@@ -332,21 +332,21 @@ export default function AdminAgents() {
                       type="button"
                       onClick={() => void handleConfigureWebhook(a)}
                       disabled={webhookBusy === a.id}
-                      className="text-xs font-bold uppercase tracking-[0.1em] text-black underline underline-offset-4 hover:opacity-60 disabled:opacity-40"
+                      className="text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60 disabled:opacity-40"
                     >
                       {webhookBusy === a.id ? 'Configurando…' : 'Webhook'}
                     </button>
                     <button
                       type="button"
                       onClick={() => startEdit(a)}
-                      className="ml-4 text-xs font-bold uppercase tracking-[0.1em] text-black underline underline-offset-4 hover:opacity-60"
+                      className="ml-4 text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
                     >
                       Editar
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDelete(a)}
-                      className="ml-4 text-xs font-bold uppercase tracking-[0.1em] text-black underline underline-offset-4 hover:opacity-60"
+                      className="ml-4 text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
                     >
                       Eliminar
                     </button>

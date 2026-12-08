@@ -69,10 +69,10 @@ interface StripeProduct {
 }
 
 const inputCls =
-  'w-full border border-black bg-white px-3 py-2.5 text-sm outline-none focus:border-black focus:ring-0'
+  'w-full rounded-lg border border-white/10 bg-[#13141C] px-3 py-2.5 text-sm text-[#F1F0F5] placeholder:text-[#4A4960] outline-none focus:border-[#7C6FE0] [color-scheme:dark]'
 const btnCls =
-  'bg-black px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white hover:bg-neutral-800'
-const headCls = 'mb-6 text-xs font-bold uppercase tracking-[0.15em] text-black'
+  'rounded-lg bg-[#7C6FE0] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#6B5ED0] disabled:opacity-40'
+const headCls = 'mb-6 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]'
 
 export default function ClientDetail() {
   const { id } = useParams()
@@ -257,7 +257,7 @@ export default function ClientDetail() {
 
   if (loading) {
     return (
-      <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+      <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
         Cargando…
       </p>
     )
@@ -266,10 +266,10 @@ export default function ClientDetail() {
   if (!client) {
     return (
       <div>
-        <p className="mb-3 text-sm text-neutral-500">Cliente no encontrado.</p>
+        <p className="mb-3 text-sm text-[#8B8A99]">Cliente no encontrado.</p>
         <Link
           to="/admin/clients"
-          className="text-xs font-bold uppercase tracking-[0.1em] text-black underline underline-offset-4 hover:opacity-60"
+          className="text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
         >
           ← Volver
         </Link>
@@ -281,7 +281,7 @@ export default function ClientDetail() {
     <div>
       <Link
         to="/admin/clients"
-        className="mb-4 inline-block text-xs font-bold uppercase tracking-[0.1em] text-black underline underline-offset-4 hover:opacity-60"
+        className="mb-4 inline-block text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
       >
         ← Clientes
       </Link>
@@ -293,7 +293,7 @@ export default function ClientDetail() {
       {msg && (
         <p
           className={`mb-6 text-xs font-bold uppercase tracking-wide ${
-            msg.ok ? 'text-black' : 'border border-black bg-black px-3 py-2 text-white'
+            msg.ok ? 'text-[#F1F0F5]' : 'border border-white/10 bg-[#7C6FE0] px-3 py-2 text-white'
           }`}
         >
           {msg.text}
@@ -303,7 +303,7 @@ export default function ClientDetail() {
       {/* Plan asignado */}
       <Card className="mb-6">
         <h2 className={headCls}>Plan asignado</h2>
-        <p className="mb-4 text-2xl font-black uppercase tracking-tight text-black">
+        <p className="mb-4 text-2xl font-black uppercase tracking-tight text-[#F1F0F5]">
           {client.assigned_plan_name || 'Sin plan'}
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -354,20 +354,20 @@ export default function ClientDetail() {
 
         {/* Tabla de agentes ya asignados a este cliente */}
         {clientAgents.length === 0 ? (
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
             Este cliente no tiene agentes asignados.
           </p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b-2 border-black text-left">
-                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+              <tr className="border-b-2 border-white/10 text-left">
+                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Agente
                 </th>
-                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Agent ID
                 </th>
-                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Estado
                 </th>
                 <th className="py-3"></th>
@@ -375,17 +375,17 @@ export default function ClientDetail() {
             </thead>
             <tbody>
               {clientAgents.map((a) => (
-                <tr key={a.id} className="border-b border-neutral-200 last:border-0">
-                  <td className="py-4 font-bold text-black">{a.name}</td>
-                  <td className="py-4 font-mono text-xs text-neutral-500">
+                <tr key={a.id} className="border-b border-white/5 last:border-0">
+                  <td className="py-4 font-bold text-[#F1F0F5]">{a.name}</td>
+                  <td className="py-4 font-mono text-xs text-[#8B8A99]">
                     {a.retell_agent_id || '—'}
                   </td>
                   <td className="py-4">
                     <span
-                      className={`border border-black px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
+                      className={`border border-white/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
                         a.status === 'active'
-                          ? 'bg-black text-white'
-                          : 'bg-white text-black'
+                          ? 'bg-[#7C6FE0] text-white'
+                          : 'bg-[#13141C] text-[#F1F0F5]'
                       }`}
                     >
                       {a.status === 'active' ? 'Activo' : 'Pausado'}
@@ -395,7 +395,7 @@ export default function ClientDetail() {
                     <button
                       type="button"
                       onClick={() => void unassignAgent(a.id)}
-                      className="text-xs font-bold uppercase tracking-[0.1em] text-black underline underline-offset-4 hover:opacity-60"
+                      className="text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
                     >
                       Quitar
                     </button>
@@ -411,23 +411,23 @@ export default function ClientDetail() {
       <Card className="mb-6">
         <h2 className={headCls}>Llamadas del cliente</h2>
         {calls.length === 0 ? (
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
             Este cliente aún no tiene llamadas registradas.
           </p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b-2 border-black text-left">
-                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+              <tr className="border-b-2 border-white/10 text-left">
+                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Agente
                 </th>
-                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   De → A
                 </th>
-                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Duración
                 </th>
-                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <th className="py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                   Fecha
                 </th>
               </tr>
@@ -436,21 +436,21 @@ export default function ClientDetail() {
               {calls.map((c) => (
                 <tr
                   key={c.call_id}
-                  className="border-b border-neutral-200 last:border-0"
+                  className="border-b border-white/5 last:border-0"
                 >
-                  <td className="py-4 font-bold text-black">
+                  <td className="py-4 font-bold text-[#F1F0F5]">
                     {c.agent_name || c.agent_id || '—'}
-                    <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+                    <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-[#8B8A99]">
                       {c.direction === 'inbound' ? 'Entrante' : 'Saliente'}
                     </span>
                   </td>
-                  <td className="py-4 font-mono text-xs text-neutral-600">
+                  <td className="py-4 font-mono text-xs text-[#C4C3D0]">
                     {c.from_number || '—'} → {c.to_number || '—'}
                   </td>
-                  <td className="py-4 text-neutral-600">
+                  <td className="py-4 text-[#C4C3D0]">
                     {fmtDuration(c.duration_ms)}
                   </td>
-                  <td className="py-4 text-neutral-500">
+                  <td className="py-4 text-[#8B8A99]">
                     {fmtDate(c.start_timestamp)}
                   </td>
                 </tr>
@@ -460,7 +460,7 @@ export default function ClientDetail() {
         )}
         <Link
           to="/admin/calls"
-          className="mt-4 inline-block text-xs font-bold uppercase tracking-[0.1em] text-black underline underline-offset-4 hover:opacity-60"
+          className="mt-4 inline-block text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
         >
           Ver todas las llamadas →
         </Link>
@@ -524,26 +524,26 @@ export default function ClientDetail() {
         <h2 className={headCls}>Resumen de la cuenta</h2>
         <div className="grid grid-cols-3 gap-6">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
               Plan
             </p>
-            <p className="mt-2 text-sm font-bold text-black">
+            <p className="mt-2 text-sm font-bold text-[#F1F0F5]">
               {client.assigned_plan_name || '—'}
             </p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
               Método de pago
             </p>
-            <p className="mt-2 text-sm font-bold text-black">
+            <p className="mt-2 text-sm font-bold text-[#F1F0F5]">
               {client.payment_method_added ? 'Añadido' : 'Pendiente'}
             </p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
               Agentes
             </p>
-            <p className="mt-2 text-sm font-bold text-black">
+            <p className="mt-2 text-sm font-bold text-[#F1F0F5]">
               {clientAgents.length}
             </p>
           </div>

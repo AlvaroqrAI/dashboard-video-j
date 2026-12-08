@@ -82,13 +82,13 @@ export default function AdminCalls() {
       />
 
       {error && (
-        <p className="mb-6 border border-black bg-black px-3 py-2 text-xs font-medium uppercase tracking-wide text-white">
+        <p className="mb-6 border border-white/10 bg-[#7C6FE0] px-3 py-2 text-xs font-medium uppercase tracking-wide text-white">
           {error}
         </p>
       )}
 
       {loading ? (
-        <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">
+        <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
           Cargando…
         </p>
       ) : calls.length === 0 ? (
@@ -98,20 +98,20 @@ export default function AdminCalls() {
           <Card className="p-0 lg:col-span-2">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b-2 border-black text-left">
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                <tr className="border-b-2 border-white/10 text-left">
+                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                     Cliente
                   </th>
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                     Agente
                   </th>
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                     De → A
                   </th>
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                     Duración
                   </th>
-                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+                  <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
                     Fecha
                   </th>
                 </tr>
@@ -121,26 +121,26 @@ export default function AdminCalls() {
                   <tr
                     key={c.call_id}
                     onClick={() => setSelected(c)}
-                    className={`cursor-pointer border-b border-neutral-200 last:border-0 hover:bg-neutral-50 ${
-                      selected?.call_id === c.call_id ? 'bg-neutral-100' : ''
+                    className={`cursor-pointer border-b border-white/5 last:border-0 hover:bg-white/[0.03] ${
+                      selected?.call_id === c.call_id ? 'bg-white/5' : ''
                     }`}
                   >
-                    <td className="px-5 py-4 font-bold text-black">
+                    <td className="px-5 py-4 font-bold text-[#F1F0F5]">
                       {clientName(c.user_id)}
                     </td>
-                    <td className="px-5 py-4 text-neutral-600">
+                    <td className="px-5 py-4 text-[#C4C3D0]">
                       {c.agent_name || c.agent_id || '—'}
-                      <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-neutral-400">
+                      <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-[#8B8A99]">
                         {c.direction === 'inbound' ? 'Entrante' : 'Saliente'}
                       </span>
                     </td>
-                    <td className="px-5 py-4 font-mono text-xs text-neutral-600">
+                    <td className="px-5 py-4 font-mono text-xs text-[#C4C3D0]">
                       {c.from_number || '—'} → {c.to_number || '—'}
                     </td>
-                    <td className="px-5 py-4 text-neutral-600">
+                    <td className="px-5 py-4 text-[#C4C3D0]">
                       {fmtDuration(c.duration_ms)}
                     </td>
-                    <td className="px-5 py-4 text-neutral-500">
+                    <td className="px-5 py-4 text-[#8B8A99]">
                       {fmtDate(c.start_timestamp)}
                     </td>
                   </tr>
@@ -152,26 +152,26 @@ export default function AdminCalls() {
           <Card>
             {selected ? (
               <div>
-                <h2 className="text-sm font-bold uppercase tracking-[0.05em] text-black">
+                <h2 className="text-sm font-bold uppercase tracking-[0.05em] text-[#F1F0F5]">
                   {clientName(selected.user_id)}
                 </h2>
-                <p className="mt-1 text-xs text-neutral-500">
+                <p className="mt-1 text-xs text-[#8B8A99]">
                   {selected.agent_name || selected.agent_id || '—'}
                 </p>
-                <p className="mt-1 font-mono text-xs text-neutral-500">
+                <p className="mt-1 font-mono text-xs text-[#8B8A99]">
                   {selected.from_number || '—'} → {selected.to_number || '—'}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <span className="border border-black bg-black px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-white">
+                  <span className="border border-white/10 bg-[#7C6FE0] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-white">
                     {selected.direction === 'inbound' ? 'Entrante' : 'Saliente'}
                   </span>
                   {selected.user_sentiment && (
-                    <span className="border border-black bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-black">
+                    <span className="border border-white/10 bg-[#13141C] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#F1F0F5]">
                       {selected.user_sentiment}
                     </span>
                   )}
                   {selected.disconnection_reason && (
-                    <span className="border border-neutral-300 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.1em] text-neutral-500">
+                    <span className="border border-white/10 px-2 py-1 text-[10px] font-medium uppercase tracking-[0.1em] text-[#8B8A99]">
                       {selected.disconnection_reason}
                     </span>
                   )}
@@ -179,17 +179,17 @@ export default function AdminCalls() {
 
                 {selected.call_summary && (
                   <div className="mt-6">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-black">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]">
                       Resumen
                     </p>
-                    <p className="text-xs leading-relaxed text-neutral-700">
+                    <p className="text-xs leading-relaxed text-[#C4C3D0]">
                       {selected.call_summary}
                     </p>
                   </div>
                 )}
 
                 <div className="mt-6">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-black">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]">
                     Grabación
                   </p>
                   {selected.recording_url ? (
@@ -199,21 +199,21 @@ export default function AdminCalls() {
                       src={selected.recording_url}
                     />
                   ) : (
-                    <p className="text-xs text-neutral-400">Sin grabación.</p>
+                    <p className="text-xs text-[#8B8A99]">Sin grabación.</p>
                   )}
                 </div>
 
                 <div className="mt-6">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-black">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]">
                     Transcripción
                   </p>
-                  <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap border border-neutral-300 bg-neutral-50 p-3 text-xs text-neutral-700">
+                  <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap border border-white/10 bg-white/[0.02] p-3 text-xs text-[#C4C3D0]">
                     {selected.transcript || 'Sin transcripción.'}
                   </pre>
                 </div>
               </div>
             ) : (
-              <p className="py-12 text-center text-xs font-medium uppercase tracking-[0.2em] text-neutral-400">
+              <p className="py-12 text-center text-xs font-medium uppercase tracking-[0.2em] text-[#8B8A99]">
                 Selecciona una llamada para ver su grabación y transcripción.
               </p>
             )}

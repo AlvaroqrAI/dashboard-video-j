@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Card } from '@/components/ui/Card'
 import { supabase, invokeFunction } from '@/lib/supabase'
 
-const inputCls = 'w-full border border-black bg-white px-3 py-2.5 text-sm outline-none focus:border-black focus:ring-0'
-const btnCls = 'bg-black px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white hover:bg-neutral-800 disabled:opacity-40'
-const headCls = 'mb-2 text-xs font-bold uppercase tracking-[0.15em] text-black'
+const inputCls = 'w-full rounded-lg border border-white/10 bg-[#13141C] px-3 py-2.5 text-sm text-[#F1F0F5] placeholder:text-[#4A4960] outline-none focus:border-[#7C6FE0] [color-scheme:dark]'
+const btnCls = 'rounded-lg bg-[#7C6FE0] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#6B5ED0] disabled:opacity-40'
+const headCls = 'mb-2 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]'
 
 interface Empleado { id: string; email: string | null; full_name: string | null; created_at: string }
 
@@ -53,7 +53,7 @@ export default function UsuariosTaller({ ownerId }: { ownerId: string }) {
   return (
     <Card className="mb-6">
       <h2 className={headCls}>Usuarios del taller</h2>
-      <p className="mb-5 text-xs text-neutral-500">
+      <p className="mb-5 text-xs text-[#8B8A99]">
         Esta es la cuenta de <b>Dirección</b> (lo ve todo). Las cuentas <b>Taller</b> son para los empleados:
         ven Inicio, Llamadas, Solicitudes, Calendario, Mi Agente e Informes.
       </p>
@@ -65,17 +65,17 @@ export default function UsuariosTaller({ ownerId }: { ownerId: string }) {
           <button type="submit" disabled={sending} className={btnCls}>{sending ? 'Creando…' : 'Crear cuenta Taller'}</button>
         </div>
       </form>
-      {msg && <p className={`mt-3 text-xs ${msg.ok ? 'text-green-700' : 'text-red-600'}`}>{msg.text}</p>}
+      {msg && <p className={`mt-3 text-xs ${msg.ok ? 'text-[#34D399]' : 'text-[#F87171]'}`}>{msg.text}</p>}
       <div className="mt-6">
         {rows.length === 0 ? (
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Todavía no hay cuentas de taller.</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">Todavía no hay cuentas de taller.</p>
         ) : rows.map(r => (
-          <div key={r.id} className="flex items-center gap-3 border-t border-neutral-200 py-3 text-sm">
+          <div key={r.id} className="flex items-center gap-3 border-t border-white/5 py-3 text-sm">
             <div className="flex-1">
               <span className="font-bold">{r.full_name || '—'}</span>
-              <span className="ml-2 text-xs text-neutral-500">{r.email} · Taller · desde {new Date(r.created_at).toLocaleDateString('es-ES')}</span>
+              <span className="ml-2 text-xs text-[#8B8A99]">{r.email} · Taller · desde {new Date(r.created_at).toLocaleDateString('es-ES')}</span>
             </div>
-            <button type="button" onClick={() => void borrar(r)} className="text-xs font-bold uppercase text-red-600 underline">Eliminar</button>
+            <button type="button" onClick={() => void borrar(r)} className="text-xs font-bold uppercase text-[#F87171] underline">Eliminar</button>
           </div>
         ))}
       </div>

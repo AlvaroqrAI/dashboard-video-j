@@ -5,9 +5,9 @@ import {
   type Report, type ReportKind,
 } from '@/lib/informes'
 
-const inputCls = 'w-full border border-black bg-white px-3 py-2.5 text-sm outline-none focus:border-black focus:ring-0'
-const btnCls = 'bg-black px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white hover:bg-neutral-800 disabled:opacity-40'
-const headCls = 'mb-6 text-xs font-bold uppercase tracking-[0.15em] text-black'
+const inputCls = 'w-full rounded-lg border border-white/10 bg-[#13141C] px-3 py-2.5 text-sm text-[#F1F0F5] placeholder:text-[#4A4960] outline-none focus:border-[#7C6FE0] [color-scheme:dark]'
+const btnCls = 'rounded-lg bg-[#7C6FE0] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#6B5ED0] disabled:opacity-40'
+const headCls = 'mb-6 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]'
 const ACCEPT = '.pdf,.xlsx,.xls,.csv,.docx,.doc,.pptx,.png,.jpg,.jpeg'
 
 // Ficha de cliente (admin): subir, ver y borrar los informes que verá el taller.
@@ -70,7 +70,7 @@ export default function InformesCliente({ userId }: { userId: string }) {
       <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <input key={inputKey} type="file" required accept={ACCEPT} onChange={e => setFile(e.target.files?.[0] ?? null)} className={inputCls} />
-          <p className={`mt-1 text-xs ${tooBig ? 'text-red-600' : 'text-neutral-500'}`}>
+          <p className={`mt-1 text-xs ${tooBig ? 'text-[#F87171]' : 'text-[#8B8A99]'}`}>
             {tooBig ? 'El archivo pasa de 20 MB.' : file ? `${file.name} · ${formatSize(file.size)}` : 'PDF, Excel, Word, PowerPoint o imagen. Máximo 20 MB.'}
           </p>
         </div>
@@ -86,19 +86,19 @@ export default function InformesCliente({ userId }: { userId: string }) {
           </button>
         </div>
       </form>
-      {msg && <p className={`mt-3 text-xs ${msg.ok ? 'text-green-700' : 'text-red-600'}`}>{msg.text}</p>}
+      {msg && <p className={`mt-3 text-xs ${msg.ok ? 'text-[#34D399]' : 'text-[#F87171]'}`}>{msg.text}</p>}
 
       <div className="mt-6">
         {reports.length === 0 ? (
-          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Este cliente no tiene informes.</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">Este cliente no tiene informes.</p>
         ) : reports.map(r => (
-          <div key={r.id} className="flex items-center gap-3 border-t border-neutral-200 py-3 text-sm">
+          <div key={r.id} className="flex items-center gap-3 border-t border-white/5 py-3 text-sm">
             <div className="flex-1">
               <span className="font-bold">{r.title}{r.period_label ? ` · ${r.period_label}` : ''}</span>
-              <span className="ml-2 text-xs text-neutral-500">{KIND_LABEL[r.kind]} · {new Date(r.created_at).toLocaleDateString('es-ES')} · {formatSize(r.file_size)}</span>
+              <span className="ml-2 text-xs text-[#8B8A99]">{KIND_LABEL[r.kind]} · {new Date(r.created_at).toLocaleDateString('es-ES')} · {formatSize(r.file_size)}</span>
             </div>
             <button type="button" onClick={() => void ver(r)} className="text-xs font-bold uppercase underline">Ver</button>
-            <button type="button" onClick={() => void borrar(r)} className="text-xs font-bold uppercase text-red-600 underline">Borrar</button>
+            <button type="button" onClick={() => void borrar(r)} className="text-xs font-bold uppercase text-[#F87171] underline">Borrar</button>
           </div>
         ))}
       </div>

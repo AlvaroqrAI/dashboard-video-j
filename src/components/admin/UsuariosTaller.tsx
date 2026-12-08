@@ -4,7 +4,7 @@ import { supabase, invokeFunction } from '@/lib/supabase'
 
 const inputCls = 'w-full rounded-lg border border-white/10 bg-[#13141C] px-3 py-2.5 text-sm text-[#F1F0F5] placeholder:text-[#4A4960] outline-none focus:border-[#7C6FE0] [color-scheme:dark]'
 const btnCls = 'rounded-lg bg-[#7C6FE0] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#6B5ED0] disabled:opacity-40'
-const headCls = 'mb-2 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]'
+const headCls = 'mb-2 text-[15px] font-bold text-[#F1F0F5]'
 
 interface Empleado { id: string; email: string | null; full_name: string | null; created_at: string }
 
@@ -68,14 +68,14 @@ export default function UsuariosTaller({ ownerId }: { ownerId: string }) {
       {msg && <p className={`mt-3 text-xs ${msg.ok ? 'text-[#34D399]' : 'text-[#F87171]'}`}>{msg.text}</p>}
       <div className="mt-6">
         {rows.length === 0 ? (
-          <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">Todavía no hay cuentas de taller.</p>
+          <p className="text-[13px] text-[#8B8A99]">Todavía no hay cuentas de taller.</p>
         ) : rows.map(r => (
           <div key={r.id} className="flex items-center gap-3 border-t border-white/5 py-3 text-sm">
             <div className="flex-1">
               <span className="font-bold">{r.full_name || '—'}</span>
               <span className="ml-2 text-xs text-[#8B8A99]">{r.email} · Taller · desde {new Date(r.created_at).toLocaleDateString('es-ES')}</span>
             </div>
-            <button type="button" onClick={() => void borrar(r)} className="text-xs font-bold uppercase text-[#F87171] underline">Eliminar</button>
+            <button type="button" onClick={() => void borrar(r)} className="text-[13px] font-semibold text-[#F87171] hover:opacity-80">Eliminar</button>
           </div>
         ))}
       </div>

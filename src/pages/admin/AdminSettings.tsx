@@ -101,8 +101,8 @@ export default function AdminSettings() {
 
       {msg && (
         <p
-          className={`mb-6 text-xs font-bold uppercase tracking-wide ${
-            msg.ok ? 'text-[#F1F0F5]' : 'border border-white/10 bg-[#7C6FE0] px-3 py-2 text-white'
+          className={`mb-6 text-xs font-bold ${
+            msg.ok ? 'text-[#F1F0F5]' : 'rounded-md bg-[#7C6FE0]/15 text-[#B4AAF5] px-3 py-2'
           }`}
         >
           {msg.text}
@@ -110,26 +110,26 @@ export default function AdminSettings() {
       )}
 
       <Card className="max-w-xl">
-        <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5]">
+        <h2 className="text-xs font-bold text-[#F1F0F5]">
           Notificaciones por email (Google)
         </h2>
-        <p className="mt-3 text-xs uppercase tracking-[0.15em] leading-relaxed text-[#8B8A99]">
+        <p className="mt-3 text-xs leading-relaxed text-[#8B8A99]">
           Conecta una cuenta de Google (Gmail o Workspace) para enviar avisos por
           email a tus clientes. Las notificaciones se enviarán desde esa cuenta.
         </p>
 
         {loading ? (
-          <p className="mt-6 text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
+          <p className="mt-6 text-[13px] text-[#8B8A99]">
             Cargando…
           </p>
         ) : connected ? (
           <div className="mt-6">
-            <div className="mb-4 inline-block border border-white/10 bg-[#7C6FE0] px-3 py-1.5 text-xs font-bold uppercase tracking-[0.1em] text-white">
+            <div className="mb-4 inline-block rounded-md bg-[#7C6FE0]/15 text-[#B4AAF5] px-3 py-1.5 text-xs font-bold">
               Conectado: {status?.sender || 'cuenta de Google'}
             </div>
 
             {/* Email de prueba: por defecto al admin; opcionalmente a otro correo. */}
-            <label className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
+            <label className="mb-2 block text-[11px] font-semibold text-[#8B8A99]">
               Enviar prueba a (opcional)
             </label>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row">
@@ -144,7 +144,7 @@ export default function AdminSettings() {
                 type="button"
                 onClick={() => void sendTest()}
                 disabled={testing}
-                className="bg-[#7C6FE0] px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white hover:bg-[#6B5ED0] disabled:opacity-40"
+                className="bg-[#7C6FE0] px-5 py-3 text-xs font-bold text-white hover:bg-[#6B5ED0] disabled:opacity-40"
               >
                 {testing ? 'Enviando…' : 'Enviar email de prueba'}
               </button>
@@ -153,7 +153,7 @@ export default function AdminSettings() {
             <button
               type="button"
               onClick={() => void connectGoogle()}
-              className="border border-white/10 bg-[#13141C] px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5] hover:bg-black hover:text-white"
+              className="border border-white/10 bg-[#13141C] px-5 py-3 text-xs font-bold text-[#F1F0F5] hover:bg-black hover:text-white"
             >
               Reconectar otra cuenta
             </button>
@@ -162,7 +162,7 @@ export default function AdminSettings() {
           <button
             type="button"
             onClick={() => void connectGoogle()}
-            className="mt-6 bg-[#7C6FE0] px-5 py-3 text-xs font-bold uppercase tracking-[0.15em] text-white hover:bg-[#6B5ED0]"
+            className="mt-6 bg-[#7C6FE0] px-5 py-3 text-xs font-bold text-white hover:bg-[#6B5ED0]"
           >
             Conectar con Google
           </button>

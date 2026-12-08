@@ -106,7 +106,7 @@ export default function Alerts() {
           <button
             type="button"
             onClick={() => void fetchAlerts()}
-            className="border border-white/10 bg-[#13141C] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5] hover:bg-black hover:text-white"
+            className="border border-white/10 bg-[#13141C] px-4 py-2.5 text-xs font-bold text-[#F1F0F5] hover:bg-black hover:text-white"
           >
             Actualizar
           </button>
@@ -114,7 +114,7 @@ export default function Alerts() {
       />
 
       {loading ? (
-        <p className="text-xs uppercase tracking-[0.2em] text-[#8B8A99]">
+        <p className="text-[13px] text-[#8B8A99]">
           Cargando…
         </p>
       ) : alerts.length === 0 ? (
@@ -126,7 +126,7 @@ export default function Alerts() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
                   <span
-                    className={`border border-white/10 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
+                    className={`rounded-md border border-white/10 px-2 py-1 text-[10px] font-bold ${
                       typeStyles[a.type] ?? 'bg-[#13141C] text-[#F1F0F5]'
                     }`}
                   >
@@ -134,12 +134,12 @@ export default function Alerts() {
                   </span>
                   <Link
                     to={`/admin/clients/${a.user_id}`}
-                    className="text-xs font-bold uppercase tracking-[0.15em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
+                    className="text-xs font-bold text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
                   >
                     {a.clientName}
                   </Link>
                   {!a.is_read && (
-                    <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#8B8A99]">
+                    <span className="text-[11px] font-semibold text-[#8B8A99]">
                       No leída
                     </span>
                   )}
@@ -150,13 +150,13 @@ export default function Alerts() {
                 )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">
-                <span className="text-xs uppercase tracking-[0.15em] text-[#8B8A99]">
+                <span className="text-xs text-[#8B8A99]">
                   {formatDate(a.created_at)}
                 </span>
                 <button
                   type="button"
                   onClick={() => void deleteAlert(a.id)}
-                  className="text-xs font-bold uppercase tracking-[0.1em] text-[#F1F0F5] underline underline-offset-4 hover:opacity-60"
+                  className="text-[13px] font-semibold text-[#9B8FEF] hover:text-[#B4AAF5]"
                 >
                   Eliminar
                 </button>

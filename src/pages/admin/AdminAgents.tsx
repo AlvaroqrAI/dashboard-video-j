@@ -51,7 +51,7 @@ export default function AdminAgents() {
       supabase
         .from('profiles')
         .select('id, full_name, email')
-        .eq('role', 'client')
+        .eq('role', 'client').is('owner_id', null)
         .order('created_at', { ascending: false }),
     ])
     setAgents((agentsRes.data ?? []) as AgentRow[])

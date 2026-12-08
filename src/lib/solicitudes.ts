@@ -64,9 +64,11 @@ export async function cargarSolicitudes(userId: string, dias: number): Promise<S
 }
 
 export async function guardarEstado(userId: string, callId: string, estado: Estado) {
+  // userId es el del taller; updated_by, la persona que lo marca (dirección o empleado).
+  const { data: auth } = await supabase.auth.getUser()
   return supabase
     .from('solicitudes_estado')
-    .upsert({ call_id: callId, user_id: userId, estado, updated_at: new Date().toISOString() }, { onConflict: 'call_id' })
+    .upsert({ call_id: callId, user_id: userId, estado, updated_by: auth.user?.id ?? null, updated_at: new Date().toISOString() }, { onConflict: 'call_id' })
 }
 
 export function haceCuanto(iso: string | null) {

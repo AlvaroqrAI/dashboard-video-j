@@ -61,13 +61,13 @@ export default function AdminDashboard() {
     supabase
       .from('profiles')
       .select('id, email, full_name')
-      .eq('role', 'client')
+      .eq('role', 'client').is('owner_id', null)
       .then(({ data }) => setClients((data ?? []) as ClientRow[]))
 
     supabase
       .from('profiles')
       .select('id', { count: 'exact', head: true })
-      .eq('role', 'client')
+      .eq('role', 'client').is('owner_id', null)
       .eq('payment_method_added', true)
       .then(({ count }) => setActiveTallers(count ?? 0))
 

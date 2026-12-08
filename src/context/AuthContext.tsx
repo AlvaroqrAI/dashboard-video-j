@@ -44,10 +44,18 @@ const demoProfiles: Record<Role, DemoProfile> = {
 async function fetchProfile(userId: string): Promise<DemoProfile | null> {
   const { data } = await supabase
     .from('profiles')
-    .select('id, email, full_name, role, payment_method_added')
+    .select('id, email, full_name, role, payment_method_added, owner_id, access')
     .eq('id', userId)
     .single()
-  return data as DemoProfile | null
+  const p = data as DemoProfile | null
+  // Empleado del taller: se muestra el nombre del taller (el de su dirección).
+  if (p?.owner_id) {
+    const { data: owner } = await supabase.from('profiles').select('full_name').eq('id', p.owner_id).single()
+    p.user_name = p.full_name
+    p.full_name = (owner as { full_name: string } | null)?.full_name || p.full_name
+    p.payment_method_added = true
+  }
+  return p
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -117,7 +125,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ? profile
       ? { id: profile.id, email: profile.email }
       : null
-    : (session?.user ?? null)
+    : session?.user
+      // Para un empleado, "user.id" es el del taller: así todas las páginas cargan
+      // los datos del taller. Su propio id queda en profile.id.
+      ? (profile?.owner_id ? { ...session.user, id: profile.owner_id } : session.user)
+      : null
 
   return (
     <AuthContext.Provider

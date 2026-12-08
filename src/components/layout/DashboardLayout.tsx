@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
-import Sidebar from './Sidebar'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import Sidebar, { RUTAS_TALLER } from './Sidebar'
 import Topbar from './Topbar'
 
 const pageTitles: Record<string, string> = {
@@ -16,11 +17,15 @@ const pageTitles: Record<string, string> = {
 
 export default function DashboardLayout() {
   const location = useLocation()
+  const { profile } = useAuth()
 
   useEffect(() => {
     const label = pageTitles[location.pathname] ?? 'Dashboard'
     document.title = `${label} · MecanIA`
   }, [location.pathname])
+
+  // Cuenta "Taller" (empleados): solo sus secciones; el resto vuelve al Inicio.
+  if (profile?.access === 'taller' && !RUTAS_TALLER.includes(location.pathname)) return <Navigate to="/" replace />
 
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#0D0E14' }}>

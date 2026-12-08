@@ -59,6 +59,9 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   },
 ]
 
+// Lo que ve una cuenta "Taller" (empleados). Dirección lo ve todo.
+export const RUTAS_TALLER = ['/', '/calls', '/solicitudes', '/calendar', '/agents', '/informes']
+
 const bottomItems: NavItem[] = [
   { to: '/talleres', label: 'Talleres', icon: icons.building },
   { to: '/settings', label: 'Configuración', icon: icons.gear },
@@ -92,9 +95,14 @@ export default function Sidebar() {
     setIndicator({ top: elRect.top - navRect.top + navEl.scrollTop, height: elRect.height })
   }, [location.pathname])
 
-  const displayName = profile?.full_name || user?.email || 'Usuario'
+  const esTaller = profile?.access === 'taller'
+  const grupos = esTaller
+    ? navGroups.map(g => ({ ...g, items: g.items.filter(i => RUTAS_TALLER.includes(i.to)) })).filter(g => g.items.length)
+    : navGroups
+  const abajo = esTaller ? [] : bottomItems
+  const displayName = profile?.user_name || profile?.full_name || user?.email || 'Usuario'
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '??'
-  const roleLabel = profile?.role === 'admin' ? 'Administrador' : 'Cliente'
+  const roleLabel = profile?.role === 'admin' ? 'Administrador' : esTaller ? 'Taller' : 'Dirección'
 
   async function handleSignOut() {
     await signOut()
@@ -149,7 +157,7 @@ export default function Sidebar() {
             zIndex: 0,
           }} />
         )}
-        {navGroups.map((group, gi) => (
+        {grupos.map((group, gi) => (
           <div key={group.label} style={{ marginTop: gi === 0 ? 0 : 16 }}>
             <div style={{ fontSize: 9.5, fontWeight: 600, color: '#4A4960', textTransform: 'uppercase', letterSpacing: '0.12em', padding: '0 10px 6px' }}>
               {group.label}
@@ -210,8 +218,8 @@ export default function Sidebar() {
         ))}
 
         {/* Talleres / Configuración — fuera de los grupos, como en la maqueta */}
-        <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          {bottomItems.map(item => (
+        {abajo.length > 0 && <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          {abajo.map(item => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -235,7 +243,7 @@ export default function Sidebar() {
               <span style={{ opacity: 0.7, display: 'flex', alignItems: 'center' }}>{item.icon}</span>{item.label}
             </NavLink>
           ))}
-        </div>
+        </div>}
       </nav>
 
       {/* Usuario */}

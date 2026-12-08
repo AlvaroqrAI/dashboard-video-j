@@ -12,6 +12,9 @@ export interface DemoProfile {
   full_name: string
   role: Role
   payment_method_added: boolean
+  owner_id?: string | null
+  access?: 'direccion' | 'taller'
+  user_name?: string
 }
 
 export interface DemoClient {

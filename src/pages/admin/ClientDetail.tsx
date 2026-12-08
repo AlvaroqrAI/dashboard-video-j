@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Card, PageHeader } from '@/components/ui/Card'
 import { supabase, invokeFunction } from '@/lib/supabase'
 import InformesCliente from '@/components/admin/InformesCliente'
+import UsuariosTaller from '@/components/admin/UsuariosTaller'
 
 interface ClientProfile {
   id: string
@@ -464,6 +465,9 @@ export default function ClientDetail() {
           Ver todas las llamadas →
         </Link>
       </Card>
+
+      {/* Cuentas de empleados (rol Taller) */}
+      <UsuariosTaller ownerId={client.id} />
 
       {/* Informes que verá el taller */}
       <InformesCliente userId={client.id} />

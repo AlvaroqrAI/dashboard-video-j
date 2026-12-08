@@ -29,10 +29,26 @@ Deno.serve(async (req) => {
     return json({ error: 'Solo los administradores pueden crear clientes' }, 403)
   }
 
-  const { email, password, full_name, retellApiKey } = await req
+  const { email, password, full_name, retellApiKey, owner_id } = await req
     .json()
     .catch(() => ({}))
   if (!email || !password) return json({ error: 'email y password son requeridos' }, 400)
+
+  // Cuenta "Taller" (empleado): cuelga de la cuenta de dirección y ve sus datos.
+  if (owner_id) {
+    const { data: owner } = await admin.from('profiles').select('id, role, owner_id').eq('id', owner_id).single()
+    if (!owner || owner.role !== 'client' || owner.owner_id) {
+      return json({ error: 'La cuenta de dirección indicada no existe' }, 400)
+    }
+    const { data: emp, error: empErr } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true, user_metadata: { full_name },
+    })
+    if (empErr) return json({ error: empErr.message }, 400)
+    await admin.from('profiles').update({
+      full_name: full_name ?? null, role: 'client', owner_id, access: 'taller', payment_method_added: true,
+    }).eq('id', emp.user.id)
+    return json({ ok: true, user_id: emp.user.id })
+  }
 
   // Clave de Retell: la que indique el admin o, si no, la por defecto del sistema.
   const apiKey = (retellApiKey && String(retellApiKey).trim()) ||

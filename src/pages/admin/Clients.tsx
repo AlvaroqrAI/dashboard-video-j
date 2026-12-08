@@ -41,6 +41,7 @@ export default function Clients() {
       .from('profiles')
       .select('id, email, full_name, role, payment_method_added, created_at')
       .eq('role', 'client')
+      .is('owner_id', null)
       .order('created_at', { ascending: false })
     if (error) { console.error(error.message); setClients([]) }
     else setClients((data ?? []) as ClientRow[])

@@ -48,6 +48,34 @@ export async function enviarCorreo(to: string, subject: string, html: string): P
   return res.ok ? null : `Resend ${res.status}: ${await res.text()}`
 }
 
+// Correo de aviso de una solicitud (lo usan retell-webhook y aviso-prueba).
+export function correoAviso(
+  datos: Record<string, unknown>,
+  row: { from_number?: string | null; start_timestamp?: string | null; call_summary?: string | null; recording_url?: string | null },
+): { asunto: string; html: string } {
+  const tipo = datos.tipo_solicitud
+  const cliente = datos.es_cliente === true ? 'Sí' : datos.es_cliente === false ? 'No, primera vez' : ''
+  const cuerpo =
+    filas([
+      ['Tipo', tipoLegible(tipo)],
+      ['Nombre', datos.nombre_cliente],
+      ['Teléfono', datos.telefono_contacto || row.from_number],
+      ['Vehículo', datos.vehiculo],
+      ['Motivo', datos.motivo],
+      ['¿Ya es cliente?', cliente],
+      ['Seguro / renting', datos.seguro_renting],
+      ['Llamada', horaMadrid(row.start_timestamp ?? null)],
+    ]) +
+    (row.call_summary
+      ? `<p style="font-size:14px;margin:16px 0 0"><b>Resumen:</b> ${String(row.call_summary).replace(/</g, '&lt;')}</p>`
+      : '') +
+    (row.recording_url
+      ? `<p style="font-size:14px;margin:8px 0 0"><a href="${row.recording_url}">Escuchar la grabación</a></p>`
+      : '')
+  const asunto = `${tipoLegible(tipo)} · ${datos.nombre_cliente ?? 'Nueva solicitud'}`
+  return { asunto, html: marco(asunto, cuerpo) }
+}
+
 // Plantilla sobria: tabla de datos + resumen + enlace a la grabación.
 export function marco(titulo: string, cuerpo: string): string {
   return `<div style="font-family:Arial,sans-serif;color:#1a1a1a;max-width:560px">

@@ -60,3 +60,6 @@ verify_jwt = false
 [functions.enviar-acceso]
 verify_jwt = false
 
+
+[functions.aviso-prueba]
+verify_jwt = false

@@ -16,7 +16,7 @@
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { adminClient } from '../_shared/auth.ts'
 import { decrypt } from '../_shared/crypto.ts'
-import { enviarCorreo, filas, horaMadrid, marco, tipoLegible } from '../_shared/avisos.ts'
+import { correoAviso, enviarCorreo } from '../_shared/avisos.ts'
 
 const FIVE_MIN_MS = 5 * 60 * 1000
 
@@ -194,26 +194,8 @@ Deno.serve(async (req) => {
       .is('notified_at', null)
       .select('call_id')
     if (claimed?.length) {
-      const cliente = datos.es_cliente === true ? 'Sí' : datos.es_cliente === false ? 'No, primera vez' : ''
-      const cuerpo =
-        filas([
-          ['Tipo', tipoLegible(tipo)],
-          ['Nombre', datos.nombre_cliente],
-          ['Teléfono', datos.telefono_contacto || row.from_number],
-          ['Vehículo', datos.vehiculo],
-          ['Motivo', datos.motivo],
-          ['¿Ya es cliente?', cliente],
-          ['Seguro / renting', datos.seguro_renting],
-          ['Llamada', horaMadrid(row.start_timestamp)],
-        ]) +
-        (row.call_summary
-          ? `<p style="font-size:14px;margin:16px 0 0"><b>Resumen:</b> ${String(row.call_summary).replace(/</g, '&lt;')}</p>`
-          : '') +
-        (row.recording_url
-          ? `<p style="font-size:14px;margin:8px 0 0"><a href="${row.recording_url}">Escuchar la grabación</a></p>`
-          : '')
-      const asunto = `${tipoLegible(tipo)} · ${datos.nombre_cliente ?? 'Nueva solicitud'}`
-      const fallo = await enviarCorreo(agent.notify_email, asunto, marco(asunto, cuerpo))
+      const { asunto, html } = correoAviso(datos, row)
+      const fallo = await enviarCorreo(agent.notify_email, asunto, html)
       if (fallo) {
         console.error('[retell-webhook] aviso no enviado:', fallo)
         // Se libera la marca para que un reintento de Retell lo vuelva a intentar.

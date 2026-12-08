@@ -21,34 +21,53 @@ Deno.serve(async (req) => {
 
   const { data: callerProfile } = await admin
     .from('profiles')
-    .select('role')
+    .select('role, owner_id')
     .eq('id', caller.id)
     .single()
 
-  if (callerProfile?.role !== 'admin') {
+  const { email, password, full_name, retellApiKey, owner_id, access, redirect_to } = await req
+    .json()
+    .catch(() => ({}))
+
+  const isAdmin = callerProfile?.role === 'admin'
+  // La dirección principal de un taller puede añadir usuarios a SU cuenta.
+  const isDireccion = callerProfile?.role === 'client' && !callerProfile?.owner_id && owner_id === caller.id
+  if (!isAdmin && !isDireccion) {
     return json({ error: 'Solo los administradores pueden crear clientes' }, 403)
   }
 
-  const { email, password, full_name, retellApiKey, owner_id } = await req
-    .json()
-    .catch(() => ({}))
-  if (!email || !password) return json({ error: 'email y password son requeridos' }, 400)
+  if (!email) return json({ error: 'email requerido' }, 400)
 
-  // Cuenta "Taller" (empleado): cuelga de la cuenta de dirección y ve sus datos.
+  // Usuario de equipo (Taller o Dirección): cuelga de la cuenta principal y ve sus datos.
   if (owner_id) {
     const { data: owner } = await admin.from('profiles').select('id, role, owner_id').eq('id', owner_id).single()
     if (!owner || owner.role !== 'client' || owner.owner_id) {
       return json({ error: 'La cuenta de dirección indicada no existe' }, 400)
     }
-    const { data: emp, error: empErr } = await admin.auth.admin.createUser({
-      email, password, email_confirm: true, user_metadata: { full_name },
-    })
-    if (empErr) return json({ error: empErr.message }, 400)
+    let newId: string
+    if (password) {
+      const { data: emp, error: empErr } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true, user_metadata: { full_name },
+      })
+      if (empErr) return json({ error: empErr.message }, 400)
+      newId = emp.user.id
+    } else {
+      // Sin contraseña: invitación por correo para que la elija.
+      const { data: inv, error: invErr } = await admin.auth.admin.inviteUserByEmail(email, {
+        data: { full_name }, redirectTo: redirect_to,
+      })
+      if (invErr) return json({ error: invErr.message }, 400)
+      newId = inv.user.id
+    }
     await admin.from('profiles').update({
-      full_name: full_name ?? null, role: 'client', owner_id, access: 'taller', payment_method_added: true,
-    }).eq('id', emp.user.id)
-    return json({ ok: true, user_id: emp.user.id })
+      full_name: full_name ?? null, role: 'client', owner_id,
+      access: access === 'direccion' ? 'direccion' : 'taller', payment_method_added: true,
+    }).eq('id', newId)
+    return json({ ok: true, user_id: newId })
   }
+
+  if (!isAdmin) return json({ error: 'No autorizado' }, 403)
+  if (!password) return json({ error: 'password requerido' }, 400)
 
   // Clave de Retell: la que indique el admin o, si no, la por defecto del sistema.
   const apiKey = (retellApiKey && String(retellApiKey).trim()) ||

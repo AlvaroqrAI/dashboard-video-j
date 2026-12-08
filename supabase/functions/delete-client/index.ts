@@ -21,12 +21,9 @@ Deno.serve(async (req) => {
     // Verificar que el caller es admin.
     const { data: callerProfile } = await admin
       .from('profiles')
-      .select('role')
+      .select('role, owner_id')
       .eq('id', caller.id)
       .single()
-    if (callerProfile?.role !== 'admin') {
-      return json({ error: 'Solo los administradores pueden eliminar clientes' }, 403)
-    }
 
     const { userId } = await req.json().catch(() => ({}))
     if (!userId) return json({ error: 'userId requerido' }, 400)
@@ -37,10 +34,16 @@ Deno.serve(async (req) => {
     // Solo permitir borrar perfiles de clientes (no otros admins).
     const { data: target } = await admin
       .from('profiles')
-      .select('role')
+      .select('role, owner_id')
       .eq('id', userId)
       .single()
     if (!target) return json({ error: 'Cliente no encontrado' }, 404)
+
+    // Admin borra cualquier cliente; la dirección principal solo a su equipo.
+    const esDireccionDelEquipo = callerProfile?.role === 'client' && !callerProfile?.owner_id && target.owner_id === caller.id
+    if (callerProfile?.role !== 'admin' && !esDireccionDelEquipo) {
+      return json({ error: 'Solo los administradores pueden eliminar clientes' }, 403)
+    }
     if (target.role === 'admin') {
       return json({ error: 'No se puede eliminar a un administrador' }, 403)
     }

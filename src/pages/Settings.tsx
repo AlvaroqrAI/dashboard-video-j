@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/context/ToastContext'
 import { supabase } from '@/lib/supabase'
 import { DEMO_MODE } from '@/lib/demo'
+import EquipoCuenta from '@/components/EquipoCuenta'
 import { DAY_KEYS, DAY_LABELS, TIMEZONES, useBusinessHours, type BusinessHours, type DayKey } from '@/lib/businessHours'
 
 const cardTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: '#F1F0F5' }
@@ -20,6 +21,14 @@ export default function Settings() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => { setDraft(saved) }, [saved])
+
+  // Cuenta principal (dirección) del taller, para la sección de equipo.
+  const [direccion, setDireccion] = useState<{ id: string; email: string | null; full_name: string | null; access: string | null } | null>(null)
+  useEffect(() => {
+    if (DEMO_MODE || !user) return
+    void supabase.from('profiles').select('id, email, full_name, access').eq('id', user.id).single()
+      .then(({ data }) => setDireccion(data))
+  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved)
 
@@ -116,6 +125,11 @@ export default function Settings() {
           <div style={{ marginTop: 12, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', borderRadius: 8, padding: '8px 12px', fontSize: 12, color: '#F87171' }}>{error}</div>
         )}
       </Card>
+
+      {!DEMO_MODE && user && direccion && (
+        <EquipoCuenta ownerId={user.id} nombreTaller={direccion.full_name || 'tu taller'}
+          direccion={direccion} puedeGestionar={!profile?.owner_id} />
+      )}
 
       <Card>
         <div style={cardTitle}>Integración de voz</div>

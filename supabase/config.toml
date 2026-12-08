@@ -56,3 +56,7 @@ verify_jwt = false
 
 [functions.resumen-diario]
 verify_jwt = false
+
+[functions.enviar-acceso]
+verify_jwt = false
+

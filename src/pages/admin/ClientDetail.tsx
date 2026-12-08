@@ -1,4 +1,5 @@
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
 import { useEffect, useState } from 'react'
 import { Card, PageHeader } from '@/components/ui/Card'
 import { supabase, invokeFunction } from '@/lib/supabase'
@@ -76,6 +77,8 @@ const headCls = 'mb-5 text-[15px] font-bold text-[#F1F0F5]'
 
 export default function ClientDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
+  const { verComo } = useAuth()
   const [client, setClient] = useState<ClientProfile | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -289,6 +292,11 @@ export default function ClientDetail() {
         title={client.full_name || 'Cliente'}
         subtitle={client.email || ''}
       />
+      <button type="button"
+        onClick={() => { void verComo(client.id).then(() => navigate('/')) }}
+        className="mb-6 rounded-lg bg-[#7C6FE0] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#6B5ED0]">
+        Entrar al panel de {client.full_name || 'este cliente'} →
+      </button>
 
       {msg && (
         <p

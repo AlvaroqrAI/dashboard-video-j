@@ -20,6 +20,7 @@ interface AuthContextValue {
   markPaymentAdded: () => void
   // Vuelve a leer el perfil del backend (p.ej. tras volver de Stripe Checkout).
   refreshProfile: () => Promise<DemoProfile | null>
+  verComo: (clientId: string | null) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -55,8 +56,22 @@ async function fetchProfile(userId: string): Promise<DemoProfile | null> {
     p.full_name = (owner as { full_name: string } | null)?.full_name || p.full_name
     p.payment_method_added = true
   }
+  // Superadmin "dentro" de la cuenta de un cliente.
+  const verComo = sessionStorage.getItem(VER_COMO_KEY)
+  if (p?.role === 'admin' && verComo) {
+    const { data: c } = await supabase.from('profiles').select('full_name, email').eq('id', verComo).single()
+    if (c) {
+      p.user_name = p.full_name || p.email
+      p.full_name = (c as { full_name: string | null; email: string }).full_name || (c as { email: string }).email
+      p.viendo_como = verComo
+    } else {
+      sessionStorage.removeItem(VER_COMO_KEY)
+    }
+  }
   return p
 }
+
+const VER_COMO_KEY = 'mecania_ver_como'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -128,8 +143,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     : session?.user
       // Para un empleado, "user.id" es el del taller: así todas las páginas cargan
       // los datos del taller. Su propio id queda en profile.id.
-      ? (profile?.owner_id ? { ...session.user, id: profile.owner_id } : session.user)
+      ? (profile?.owner_id ? { ...session.user, id: profile.owner_id }
+        : profile?.viendo_como ? { ...session.user, id: profile.viendo_como }
+        : session.user)
       : null
+
+  // Superadmin: entrar / salir del panel de un cliente.
+  const verComo = async (clientId: string | null) => {
+    if (clientId) sessionStorage.setItem(VER_COMO_KEY, clientId)
+    else sessionStorage.removeItem(VER_COMO_KEY)
+    await refreshProfile()
+  }
 
   return (
     <AuthContext.Provider
@@ -142,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         demoLogin,
         markPaymentAdded,
         refreshProfile,
+        verComo,
       }}
     >
       {children}

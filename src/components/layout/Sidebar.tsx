@@ -3,6 +3,8 @@ import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { SOLICITUDES_CAMBIADAS, cargarSolicitudes } from '@/lib/solicitudes'
+import { supabase } from '@/lib/supabase'
+import { DEMO_MODE } from '@/lib/demo'
 
 const icons: Record<string, React.ReactElement> = {
   home: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>,
@@ -68,7 +70,7 @@ const bottomItems: NavItem[] = [
 ]
 
 export default function Sidebar() {
-  const { user, profile, signOut } = useAuth()
+  const { user, profile, signOut, verComo } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const navRef = useRef<HTMLElement>(null)
@@ -94,6 +96,14 @@ export default function Sidebar() {
     const elRect = activeEl.getBoundingClientRect()
     setIndicator({ top: elRect.top - navRect.top + navEl.scrollTop, height: elRect.height })
   }, [location.pathname])
+
+  // Superadmin: lista de clientes (cuentas de dirección) para entrar en su panel.
+  const [clientes, setClientes] = useState<{ id: string; full_name: string | null; email: string }[]>([])
+  useEffect(() => {
+    if (profile?.role !== 'admin' || DEMO_MODE) return
+    void supabase.from('profiles').select('id, full_name, email').eq('role', 'client').is('owner_id', null).order('full_name')
+      .then(({ data }) => setClientes(data ?? []))
+  }, [profile?.role])
 
   const esTaller = profile?.access === 'taller'
   const grupos = esTaller
@@ -134,8 +144,16 @@ export default function Sidebar() {
 
       {/* Volver a admin si el usuario es admin */}
       {profile?.role === 'admin' && (
-        <div style={{ padding: '8px 10px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <Link to="/admin" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 8, background: 'rgba(124,111,224,0.08)', border: '1px solid rgba(124,111,224,0.2)', textDecoration: 'none', color: '#9B8FEF', fontSize: 11, fontWeight: 600 }}>
+        <div style={{ padding: '8px 10px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div>
+            <div style={{ fontSize: 10, color: '#8B8A99', marginBottom: 4 }}>Viendo la cuenta de</div>
+            <select value={profile.viendo_como ?? ''} onChange={e => { void verComo(e.target.value || null).then(() => navigate('/')) }}
+              style={{ width: '100%', background: '#13141C', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '6px 8px', fontSize: 12, color: '#F1F0F5', colorScheme: 'dark', fontFamily: 'inherit' }}>
+              <option value="">Mi cuenta (admin)</option>
+              {clientes.map(c => <option key={c.id} value={c.id}>{c.full_name || c.email}</option>)}
+            </select>
+          </div>
+          <Link to="/admin" onClick={() => { void verComo(null) }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 8, background: 'rgba(124,111,224,0.08)', border: '1px solid rgba(124,111,224,0.2)', textDecoration: 'none', color: '#9B8FEF', fontSize: 11, fontWeight: 600 }}>
             ← Panel de administración
           </Link>
         </div>

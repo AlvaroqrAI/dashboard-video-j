@@ -15,6 +15,8 @@ export interface DemoProfile {
   owner_id?: string | null
   access?: 'direccion' | 'taller'
   user_name?: string
+  // Superadmin dentro del panel de un cliente: id del cliente que está viendo.
+  viendo_como?: string
 }
 
 export interface DemoClient {

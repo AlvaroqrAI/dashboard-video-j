@@ -85,6 +85,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     supabase.auth.getSession().then(async ({ data }) => {
+      // Con verificación en dos pasos activa, una sesión sin el código no vale: fuera.
+      if (data.session) {
+        const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+        if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+          await supabase.auth.signOut()
+          setLoading(false)
+          return
+        }
+      }
       setSession(data.session)
       if (data.session) {
         const p = await fetchProfile(data.session.user.id)

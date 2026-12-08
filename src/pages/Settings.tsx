@@ -5,6 +5,7 @@ import { useToast } from '@/context/ToastContext'
 import { supabase } from '@/lib/supabase'
 import { DEMO_MODE } from '@/lib/demo'
 import EquipoCuenta from '@/components/EquipoCuenta'
+import CuentaPersonal from '@/components/CuentaPersonal'
 import { DAY_KEYS, DAY_LABELS, TIMEZONES, useBusinessHours, type BusinessHours, type DayKey } from '@/lib/businessHours'
 
 const cardTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: '#F1F0F5' }
@@ -56,19 +57,7 @@ export default function Settings() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 720 }}>
       <PageHeader title="Ajustes" subtitle="Tu cuenta y el horario de tu taller" />
 
-      <Card>
-        <div style={{ ...cardTitle, marginBottom: 14 }}>Cuenta</div>
-        <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap' }}>
-          <div>
-            <div style={fieldLbl}>Nombre</div>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: '#F1F0F5' }}>{profile?.full_name || '—'}</div>
-          </div>
-          <div>
-            <div style={fieldLbl}>Email</div>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: '#F1F0F5' }}>{user?.email || '—'}</div>
-          </div>
-        </div>
-      </Card>
+      {!DEMO_MODE && <CuentaPersonal />}
 
       <Card>
         <div style={cardTitle}>Horario del taller</div>

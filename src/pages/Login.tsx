@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
-import { DEMO_MODE } from '@/lib/demo'
+import { DEMO_MODE, type DemoProfile } from '@/lib/demo'
 import { supabase } from '@/lib/supabase'
 
 export default function Login() {
@@ -12,6 +12,8 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [resetMsg, setResetMsg] = useState<string | null>(null)
+  const [mfa, setMfa] = useState<{ factorId: string; profile: DemoProfile } | null>(null)
+  const [codigo, setCodigo] = useState('')
 
   const handleForgot = async () => {
     setError(null)
@@ -30,15 +32,39 @@ export default function Login() {
     setLoading(true)
     try {
       const profile = await signIn(email, password)
-      if (profile.role === 'admin') navigate('/admin', { replace: true })
-      else if (!profile.payment_method_added) navigate('/onboarding', { replace: true })
-      else navigate('/', { replace: true })
+      // Verificación en dos pasos: si la tiene activada, pedir el código antes de entrar.
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+        const { data: f } = await supabase.auth.mfa.listFactors()
+        const id = f?.totp.find(x => x.status === 'verified')?.id
+        if (id) { setMfa({ factorId: id, profile }); return }
+      }
+      ir(profile)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Email o contraseña incorrectos.')
     } finally {
       setLoading(false)
     }
   }
+
+  const ir = (profile: DemoProfile) => {
+    if (profile.role === 'admin') navigate('/admin', { replace: true })
+    else if (!profile.payment_method_added) navigate('/onboarding', { replace: true })
+    else navigate('/', { replace: true })
+  }
+
+  const verificarCodigo = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!mfa) return
+    setError(null)
+    setLoading(true)
+    const { error: err } = await supabase.auth.mfa.challengeAndVerify({ factorId: mfa.factorId, code: codigo.trim() })
+    setLoading(false)
+    if (err) { setError('Código incorrecto. Usa el que aparece ahora en la app.'); return }
+    ir(mfa.profile)
+  }
+
+  const inputStyle = { width: '100%', background: '#1E1F2B', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 9, color: '#F1F0F5', padding: '0.75rem 1rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' } as const
 
   return (
     <div style={{ minHeight: '100vh', background: '#0D0E14', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
@@ -55,6 +81,27 @@ export default function Login() {
           Panel de control
         </p>
 
+        {mfa ? (
+          <form onSubmit={verificarCodigo} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <p style={{ fontSize: '0.85rem', color: '#C4C3D0', margin: 0 }}>
+              Escribe el código de 6 cifras de tu app de verificación.
+            </p>
+            <input autoFocus inputMode="numeric" maxLength={6} required value={codigo}
+              onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
+              style={{ ...inputStyle, textAlign: 'center', letterSpacing: '0.4em', fontSize: '1.1rem' }} />
+            {error && (
+              <div style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', borderRadius: 8, padding: '0.6rem 0.9rem', fontSize: '0.8rem', color: '#F87171' }}>{error}</div>
+            )}
+            <button type="submit" disabled={loading || codigo.length !== 6}
+              style={{ width: '100%', background: '#7C6FE0', color: '#fff', border: 'none', borderRadius: 9, padding: '0.85rem', fontSize: '0.95rem', fontWeight: 600, cursor: 'pointer', opacity: loading || codigo.length !== 6 ? 0.5 : 1, fontFamily: 'inherit' }}>
+              {loading ? 'Comprobando…' : 'Verificar →'}
+            </button>
+            <button type="button" onClick={() => { void supabase.auth.signOut(); setMfa(null); setCodigo(''); setError(null) }}
+              style={{ background: 'none', border: 'none', color: '#4A4960', fontSize: '0.75rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+              ← Volver
+            </button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#8B8A99', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.5rem' }}>
@@ -107,6 +154,7 @@ export default function Login() {
             <p style={{ fontSize: '0.75rem', color: '#34D399' }}>{resetMsg}</p>
           )}
         </form>
+        )}
 
         {DEMO_MODE && (
           <div style={{ marginTop: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '1.2rem' }}>

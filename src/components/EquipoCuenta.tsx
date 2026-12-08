@@ -87,7 +87,7 @@ export default function EquipoCuenta({ ownerId, nombreTaller, direccion, puedeGe
       <div className="mb-4 mt-1 text-xs text-[#8B8A99]">Personas con acceso a este panel.</div>
 
       <div className="overflow-hidden rounded-xl border border-white/10">
-        <Fila m={{ id: 'mecania', full_name: 'Soporte MecanIA', email: 'Equipo técnico', access: null }} badge="Superadmin" acento />
+        <Fila m={{ id: 'mecania', full_name: 'Soporte MecanIA', email: 'alvaroqrmarketing@gmail.com', access: null }} badge="Superadmin" acento />
         <Fila m={direccion} badge="Dirección" />
         {rows.map(m => (
           <Fila key={m.id} m={m} badge={m.access === 'direccion' ? 'Dirección' : 'Taller'}

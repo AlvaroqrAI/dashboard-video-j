@@ -12,6 +12,10 @@ const ESTADO: Record<string, [string, string]> = {
   descartado: ['Descartado', '#8B8A99'],
 }
 
+// Teléfonos de pruebas internas de MecanIA: nunca se mandan al taller.
+const TELEFONOS_PRUEBA = ['637619276']
+const esPrueba = (t: unknown) => TELEFONOS_PRUEBA.some(p => String(t ?? '').replace(/\D/g, '').endsWith(p))
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   try {
@@ -35,7 +39,8 @@ Deno.serve(async (req) => {
       .eq('user_id', user_id).eq('call_type', 'phone_call').gte('start_timestamp', desde)
       .order('start_timestamp', { ascending: false })
     const sols = (rows ?? []).map(r => ({ ...r, d: ((r.raw as Record<string, any>)?.call_analysis?.custom_analysis_data ?? {}) as Record<string, unknown> }))
-      .filter(r => r.d.tipo_solicitud !== 'duda_general' && (r.d.nombre_cliente || r.d.telefono_contacto))
+      .filter(r => r.d.tipo_solicitud !== 'duda_general' && r.d.nombre_cliente) // sin nombre = colgaron sin hablar
+      .filter(r => !esPrueba(r.d.telefono_contacto) && !esPrueba(r.from_number) && !/álvaro quesada/i.test(String(r.d.nombre_cliente)))
     if (!sols.length) return json({ error: 'No hay solicitudes' }, 404)
 
     const { data: est } = await admin.from('solicitudes_estado').select('call_id, estado').in('call_id', sols.map(s => s.call_id))

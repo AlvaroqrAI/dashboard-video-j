@@ -37,8 +37,16 @@ export const ESTADOS: { value: Estado; label: string; color: string; bg: string 
   { value: 'descartado', label: 'Descartado', color: '#8B8A99', bg: 'rgba(139,138,153,0.12)' },
 ]
 
-export function esSolicitud(d: Datos | null | undefined): d is Datos {
-  return Boolean(d && d.tipo_solicitud !== 'duda_general' && (d.nombre_cliente || d.telefono_contacto))
+// Teléfonos de pruebas internas de MecanIA: no cuentan como solicitudes del taller.
+const TELEFONOS_PRUEBA = ['637619276']
+const esPrueba = (t: unknown) => TELEFONOS_PRUEBA.some(p => String(t ?? '').replace(/\D/g, '').endsWith(p))
+
+// Solicitud = dejó su nombre (sin nombre: colgó sin hablar) y no es duda general ni prueba interna.
+export function esSolicitud(d: Datos | null | undefined, from?: string | null): d is Datos {
+  return Boolean(
+    d && d.tipo_solicitud !== 'duda_general' && d.nombre_cliente &&
+    !esPrueba(d.telefono_contacto) && !esPrueba(from) && !/álvaro quesada/i.test(String(d.nombre_cliente)),
+  )
 }
 
 export async function cargarSolicitudes(userId: string, dias: number): Promise<Solicitud[]> {
@@ -51,7 +59,7 @@ export async function cargarSolicitudes(userId: string, dias: number): Promise<S
     .order('start_timestamp', { ascending: false })
     .limit(1000)
   const rows = ((data ?? []) as { call_id: string; start_timestamp: string | null; from_number: string | null; datos: Datos | null }[])
-    .filter(r => esSolicitud(r.datos))
+    .filter(r => esSolicitud(r.datos, r.from_number))
   if (rows.length === 0) return []
 
   const { data: estados } = await supabase

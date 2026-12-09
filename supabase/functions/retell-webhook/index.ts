@@ -184,7 +184,9 @@ Deno.serve(async (req) => {
   // y solo si el agente dejó una solicitud (no las dudas generales sin datos).
   const datos = (analysis.custom_analysis_data ?? {}) as Record<string, unknown>
   const tipo = datos.tipo_solicitud as string | undefined
-  const conDatos = Boolean(datos.nombre_cliente || datos.telefono_contacto)
+  // Sin nombre = colgó sin hablar; el teléfono de pruebas internas tampoco avisa al taller.
+  const esPrueba = [datos.telefono_contacto, row.from_number].some(t => String(t ?? '').replace(/\D/g, '').endsWith('637619276'))
+  const conDatos = Boolean(datos.nombre_cliente) && !esPrueba
   if (event === 'call_analyzed' && agent.notify_email && conDatos && tipo !== 'duda_general') {
     // Reclama el envío de forma atómica: si otro reintento ya lo marcó, no se repite.
     const { data: claimed } = await admin

@@ -81,10 +81,12 @@ Deno.serve(async (req) => {
     const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
       type: 'recovery', email: paraQuien, options: { redirectTo: `${PANEL}/reset-password` },
     })
-    if (linkErr || !link?.properties?.action_link) return json({ error: linkErr?.message ?? 'No se pudo generar el enlace' }, 500)
+    if (linkErr || !link?.properties?.hashed_token) return json({ error: linkErr?.message ?? 'No se pudo generar el enlace' }, 500)
+    // Enlace a nuestra página con el token: no se gasta hasta que el usuario guarda la contraseña.
+    const enlace = `${PANEL}/reset-password?token_hash=${encodeURIComponent(link.properties.hashed_token)}&type=recovery`
 
     const asunto = `${prueba ? '[PRUEBA] ' : ''}Tu acceso al panel de ${taller} · MecanIA`
-    const fallo = await enviarCorreo(paraQuien, asunto, plantilla(nombre, taller, dest.email, link.properties.action_link))
+    const fallo = await enviarCorreo(paraQuien, asunto, plantilla(nombre, taller, dest.email, enlace))
     if (fallo) return json({ error: fallo }, 500)
     return json({ ok: true, enviado_a: paraQuien })
   } catch (err) {

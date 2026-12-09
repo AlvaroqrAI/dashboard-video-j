@@ -1,66 +1,87 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 
+// Elegir / cambiar contraseña.
+// - Enlace de MecanIA: ?token_hash=…&type=recovery. El enlace NO se gasta al abrirlo
+//   (Gmail y otros lo "visitan" para revisarlo); solo al pulsar Guardar.
+// - Enlace estándar de Supabase (#access_token / ?code): la sesión llega sola.
 export default function ResetPassword() {
   const navigate = useNavigate()
-  const [password, setPassword] = useState('')
+  const params = new URLSearchParams(window.location.search)
+  const tokenHash = params.get('token_hash')
+  const tipo = (params.get('type') as 'recovery' | 'invite' | null) ?? 'recovery'
+
+  const [pass1, setPass1] = useState('')
+  const [pass2, setPass2] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [haySesion, setHaySesion] = useState(false)
 
-  // Al llegar desde el email, Supabase deja una sesión de recuperación activa,
-  // así que updateUser puede cambiar la contraseña directamente.
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setHaySesion(!!data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setHaySesion(!!s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    if (pass1.length < 8) { setError('La contraseña debe tener al menos 8 caracteres.'); return }
+    if (pass1 !== pass2) { setError('Las dos contraseñas no coinciden.'); return }
     setLoading(true)
-    const { error } = await supabase.auth.updateUser({ password })
-    setLoading(false)
-    if (error) {
-      setError(error.message)
-    } else {
-      setDone(true)
-      setTimeout(() => navigate('/login', { replace: true }), 1500)
+    if (tokenHash && !haySesion) {
+      const { error: errVer } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo })
+      if (errVer) {
+        setLoading(false)
+        setError('Este enlace ha caducado o ya se usó. Pide uno nuevo con «¿Olvidaste tu contraseña?» en la pantalla de acceso.')
+        return
+      }
+    } else if (!haySesion) {
+      setLoading(false)
+      setError('Este enlace ha caducado o ya se usó. Pide uno nuevo con «¿Olvidaste tu contraseña?» en la pantalla de acceso.')
+      return
     }
+    const { error: errUpd } = await supabase.auth.updateUser({ password: pass1 })
+    if (errUpd) { setLoading(false); setError(errUpd.message); return }
+    // Cerrar la sesión de recuperación: que entre con su correo y la contraseña nueva.
+    await supabase.auth.signOut()
+    setLoading(false)
+    setDone(true)
+    setTimeout(() => navigate('/login', { replace: true }), 1800)
   }
 
+  const input = { width: '100%', background: '#1E1F2B', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 9, color: '#F1F0F5', padding: '0.75rem 1rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' } as const
+  const label = { display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#C4C3D0', marginBottom: '0.5rem' } as const
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white px-4">
-      <div className="w-full max-w-md border-2 border-black bg-white p-10">
-        <h1 className="text-3xl font-black uppercase leading-[0.9] tracking-tighter text-black">
-          Nueva contraseña
-        </h1>
-        <p className="mt-4 mb-8 text-xs font-medium uppercase tracking-[0.2em] text-neutral-500">
-          Introduce tu nueva contraseña
-        </p>
+    <div style={{ minHeight: '100vh', background: '#0D0E14', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 16px' }}>
+      <div style={{ width: '100%', maxWidth: 420, background: '#181922', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20, padding: '2.5rem' }}>
+        <div style={{ fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#F1F0F5' }}>
+          Mecan<span style={{ color: '#9B8FEF' }}>IA</span>
+        </div>
+        <h1 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#F1F0F5', margin: '1.2rem 0 0.3rem' }}>Elige tu contraseña</h1>
+        <p style={{ fontSize: '0.8rem', color: '#8B8A99', marginBottom: '1.6rem' }}>Con ella entrarás al panel junto a tu correo.</p>
 
         {done ? (
-          <p className="text-xs font-bold uppercase tracking-wide text-black">
-            Contraseña actualizada. Redirigiendo al inicio de sesión…
-          </p>
+          <p style={{ fontSize: '0.85rem', color: '#34D399' }}>Contraseña guardada. Te llevamos a la pantalla de acceso…</p>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Nueva contraseña"
-              className="w-full border border-black bg-white px-3 py-2.5 text-sm outline-none focus:border-black focus:ring-0"
-            />
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div>
+              <label style={label}>Nueva contraseña</label>
+              <input type="password" required autoComplete="new-password" value={pass1} onChange={e => setPass1(e.target.value)} style={input} />
+            </div>
+            <div>
+              <label style={label}>Repítela</label>
+              <input type="password" required autoComplete="new-password" value={pass2} onChange={e => setPass2(e.target.value)} style={input} />
+            </div>
             {error && (
-              <p className="border border-black bg-black px-3 py-2 text-xs font-medium uppercase tracking-wide text-white">
-                {error}
-              </p>
+              <div style={{ background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', borderRadius: 8, padding: '0.6rem 0.9rem', fontSize: '0.8rem', color: '#F87171' }}>{error}</div>
             )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-black py-3 text-xs font-bold uppercase tracking-[0.15em] text-white hover:bg-neutral-800 disabled:opacity-40"
-            >
-              {loading ? 'Guardando…' : 'Actualizar contraseña'}
+            <button type="submit" disabled={loading}
+              style={{ width: '100%', background: '#7C6FE0', color: '#fff', border: 'none', borderRadius: 9, padding: '0.85rem', fontSize: '0.95rem', fontWeight: 600, cursor: 'pointer', opacity: loading ? 0.5 : 1, fontFamily: 'inherit' }}>
+              {loading ? 'Guardando…' : 'Guardar contraseña'}
             </button>
           </form>
         )}

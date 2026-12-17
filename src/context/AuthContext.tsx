@@ -90,7 +90,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
         if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
           await supabase.auth.signOut()
-          setLoading(false)
           return
         }
       }
@@ -99,17 +98,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const p = await fetchProfile(data.session.user.id)
         setProfile(p)
       }
-      setLoading(false)
-    })
+    }).catch((err) => {
+      console.error('[auth] no se pudo recuperar la sesión:', err)
+    }).finally(() => setLoading(false))
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_e, s) => {
+    // Supabase lanza este aviso con la sesión bloqueada: si aquí se espera a otra
+    // consulta, las dos se bloquean entre sí y el login se queda en "Accediendo…".
+    // Por eso el perfil se pide después, fuera del aviso.
+    let usuarioActual: string | null = null
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s)
-      if (s) {
-        const p = await fetchProfile(s.user.id)
-        setProfile(p)
-      } else {
+      const id = s?.user.id ?? null
+      usuarioActual = id
+      if (!id) {
         setProfile(null)
+        return
       }
+      setTimeout(() => {
+        void fetchProfile(id).then((p) => {
+          // Si mientras tanto se cerró la sesión, este perfil ya no vale.
+          if (p && usuarioActual === id) setProfile(p)
+        })
+      }, 0)
     })
 
     return () => sub.subscription.unsubscribe()

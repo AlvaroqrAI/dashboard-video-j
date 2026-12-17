@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { DEMO_MODE, type DemoProfile } from '@/lib/demo'
 import { supabase } from '@/lib/supabase'
 
 export default function Login() {
-  const { signIn, demoLogin } = useAuth()
+  const { signIn, demoLogin, loading: cargandoSesion, user, profile: perfil } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -52,6 +52,15 @@ export default function Login() {
     else if (!profile.payment_method_added) navigate('/onboarding', { replace: true })
     else navigate('/', { replace: true })
   }
+
+  // Si ya había una sesión guardada, directo al panel sin volver a pedir la contraseña.
+  // Solo se mira una vez, al abrir la página: así no se salta el código de dos pasos.
+  const sesionRevisada = useRef(false)
+  useEffect(() => {
+    if (cargandoSesion || sesionRevisada.current) return
+    sesionRevisada.current = true
+    if (user && perfil) ir(perfil)
+  })
 
   const verificarCodigo = async (e: FormEvent) => {
     e.preventDefault()

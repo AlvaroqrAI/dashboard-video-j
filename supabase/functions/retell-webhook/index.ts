@@ -171,6 +171,19 @@ Deno.serve(async (req) => {
     updated_at: new Date().toISOString(),
   }
 
+  // Retell puede mandar call_ended DESPUÉS de call_analyzed. Si ya está guardado
+  // el análisis, call_ended no aporta nada y lo borraría (resumen y datos de la
+  // solicitud), así que se ignora.
+  if (event === 'call_ended') {
+    const { data: previa } = await admin
+      .from('call_logs')
+      .select('raw')
+      .eq('call_id', callId)
+      .maybeSingle()
+    const yaAnalizada = (previa?.raw as Record<string, unknown> | null)?.call_analysis
+    if (yaAnalizada) return json({ ok: true, ignored: 'call_ended_tras_analisis' })
+  }
+
   const { error } = await admin
     .from('call_logs')
     .upsert(row, { onConflict: 'call_id' })

@@ -38,6 +38,11 @@ function fmtDuration(ms: number) {
   return `${m}min`
 }
 
+function saludo() {
+  const h = new Date().getHours()
+  return h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'
+}
+
 function fmtTime(ts: string) {
   return new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 }
@@ -80,6 +85,8 @@ export default function Dashboard() {
   // Una cuenta "da citas" si su agente ha agendado alguna vez; si no, solo atiende.
   const [daCitas, setDaCitas] = useState(false)
   const [proximas, setProximas] = useState<Cita[]>([])
+  const [asistente, setAsistente] = useState('Tu asistente')
+  const [citasHoy, setCitasHoy] = useState({ total: 0, agente: 0 })
   const [loading, setLoading] = useState(true)
   const [lastSync, setLastSync] = useState('')
 
@@ -123,6 +130,10 @@ export default function Dashboard() {
     supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
       .then(({ count }) => setDaCitas((count ?? 0) > 0))
     const hoy = new Date().toLocaleDateString('sv-SE')
+    supabase.from('agents').select('assistant_name').eq('user_id', user.id).not('assistant_name', 'is', null).limit(1)
+      .then(({ data }) => { const n = data?.[0]?.assistant_name; if (n) setAsistente(String(n).replace(/\s*v\d.*$/i, '')) })
+    supabase.from('appointments').select('call_id').eq('user_id', user.id).neq('status', 'cancelled').eq('appointment_date', hoy)
+      .then(({ data }) => setCitasHoy({ total: data?.length ?? 0, agente: (data ?? []).filter((c: { call_id: string | null }) => c.call_id).length }))
     supabase.from('appointments')
       .select('id,client_name,car_model,reason,service_name,appointment_date,appointment_time,status')
       .eq('user_id', user.id).neq('status', 'cancelled').gte('appointment_date', hoy)
@@ -201,8 +212,19 @@ export default function Dashboard() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-      {/* Selector periodo */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
+      {/* Saludo + selector de periodo */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ marginRight: 'auto' }}>
+          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: '#F1F0F5' }}>
+            {saludo()}, {(profile?.full_name || '').split(' ')[0] || 'bienvenido'}
+          </div>
+          <div style={{ fontSize: 13, color: '#A3A1B3', marginTop: 4 }}>
+            <span style={{ color: '#34D399' }}>{asistente} está atendiendo.</span>{' '}
+            {daCitas
+              ? `Hoy tienes ${citasHoy.total} ${citasHoy.total === 1 ? 'cita' : 'citas'}${citasHoy.agente ? `, ${citasHoy.agente} ${citasHoy.agente === 1 ? 'la ha dado' : 'las ha dado'} ${asistente}` : ''}.`
+              : porLlamar > 0 ? `Tienes ${porLlamar} ${porLlamar === 1 ? 'cliente esperando' : 'clientes esperando'} llamada.` : 'No tienes a nadie esperando llamada.'}
+          </div>
+        </div>
         {[7, 30, 90].map(d => (
           <button key={d} onClick={() => setDays(d)}
             style={{ padding: '5px 14px', borderRadius: 8, border: '1px solid', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',

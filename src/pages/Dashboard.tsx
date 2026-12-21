@@ -8,6 +8,16 @@ import { useBusinessHours, isOutOfHours } from '@/lib/businessHours'
 import PorLlamar from '@/components/PorLlamar'
 import { cargarSolicitudes, SOLICITUDES_CAMBIADAS, type Solicitud } from '@/lib/solicitudes'
 
+interface Cita {
+  id: string
+  client_name: string | null
+  car_model: string | null
+  reason: string | null
+  service_name: string | null
+  appointment_date: string
+  appointment_time: string | null
+}
+
 interface CallLog {
   call_id: string
   call_status: string
@@ -67,6 +77,9 @@ export default function Dashboard() {
   const [citasReales, setCitasReales] = useState(0)
   const [apptDates, setApptDates] = useState<string[]>([])
   const [days, setDays] = useState(30)
+  // Una cuenta "da citas" si su agente ha agendado alguna vez; si no, solo atiende.
+  const [daCitas, setDaCitas] = useState(false)
+  const [proximas, setProximas] = useState<Cita[]>([])
   const [loading, setLoading] = useState(true)
   const [lastSync, setLastSync] = useState('')
 
@@ -104,6 +117,18 @@ export default function Dashboard() {
       .gte('appointment_date', from.split('T')[0])
       .then(({ data }) => setApptDates((data ?? []).map((d: { appointment_date: string }) => d.appointment_date)))
   }, [user, days])
+
+  useEffect(() => {
+    if (!user) return
+    supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
+      .then(({ count }) => setDaCitas((count ?? 0) > 0))
+    const hoy = new Date().toLocaleDateString('sv-SE')
+    supabase.from('appointments')
+      .select('id,client_name,car_model,reason,service_name,appointment_date,appointment_time,status')
+      .eq('user_id', user.id).neq('status', 'cancelled').gte('appointment_date', hoy)
+      .order('appointment_date').order('appointment_time').limit(6)
+      .then(({ data }) => setProximas((data ?? []) as Cita[]))
+  }, [user])
 
   // Solicitudes del periodo y las que siguen pendientes de llamar (se refresca al marcarlas).
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
@@ -172,7 +197,6 @@ export default function Dashboard() {
   })()
 
   const tooltipStyle = { backgroundColor: '#1E1F2B', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#F1F0F5', fontSize: 12 }
-  const completadasCount = calls.filter(c => c.call_status === 'ended').length
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -194,41 +218,33 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Métricas de hoy */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', background: '#181922', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
+      {/* Métricas */}
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${daCitas ? 4 : 3}, 1fr)`, background: '#181922', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, overflow: 'hidden' }}>
         <div style={statBox}>
           <div style={statLabel}>Llamadas atendidas</div>
           <div style={statVal}>{total}</div>
-          <div style={statDelta}>{completadasCount} completadas</div>
+          <div style={statDelta}>{total ? Math.round(fueraHorario / total * 100) : 0}% fuera de horario</div>
         </div>
         <div style={statBox}>
-          <div style={statLabel}>Citas gestionadas</div>
-          <div style={statVal}>{citas}</div>
-          <div style={statDeltaUp}>Confirmadas por el agente</div>
-        </div>
-        <div style={statBox}>
-          <div style={statLabel}>Fuera de horario</div>
-          <div style={statVal}>{fueraHorario}</div>
-          <div style={statDelta}>Atendidas sin agente = 0</div>
-        </div>
-        <div style={statBox}>
-          <div style={statLabel}>Solicitudes</div>
+          <div style={statLabel}>Solicitudes recogidas</div>
           <div style={statVal}>{solicitudes.length}</div>
-          <div style={statDelta}>Recogidas por el asistente</div>
+          <div style={{ ...statDelta, color: porLlamar > 0 ? '#FBBF24' : '#4A4960' }}>{porLlamar} por llamar</div>
         </div>
-        <div style={statBox}>
-          <div style={statLabel}>Por llamar ahora</div>
-          <div style={{ ...statVal, color: porLlamar > 0 ? '#FBBF24' : '#F1F0F5' }}>{porLlamar}</div>
-          <div style={statDelta}>Solicitudes pendientes</div>
-        </div>
+        {daCitas && (
+          <div style={statBox}>
+            <div style={statLabel}>Citas agendadas</div>
+            <div style={statVal}>{citas}</div>
+            <div style={statDeltaUp}>Directas en el calendario</div>
+          </div>
+        )}
         <div style={{ ...statBox, borderRight: 'none' }}>
-          <div style={statLabel}>Duración total</div>
-          <div style={statVal}>{fmtDuration(totalMs)}</div>
-          <div style={statDelta}>Tiempo gestionado sin interrupciones</div>
+          <div style={statLabel}>Tiempo ahorrado</div>
+          <div style={statVal}>{fmtDuration(totalMs * 2)}</div>
+          <div style={statDelta}>Llamadas y tareas que no ha hecho tu equipo</div>
         </div>
       </div>
 
-      {/* Fila 2: gráfico área + estado sistema */}
+      {/* Fila 2: gráfico + por llamar */}
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
         <div style={{ ...card }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
@@ -260,26 +276,41 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div style={{ ...card }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#F1F0F5', marginBottom: 16 }}>Estado del sistema</div>
-          {[
-            { label: 'Agente Retell', status: 'Activo', color: '#34D399' },
-            { label: 'Google Calendar', status: 'Conectado', color: '#34D399' },
-            { label: 'Webhook n8n', status: 'Activo', color: '#34D399' },
-          ].map(item => (
-            <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-              <span style={{ fontSize: 12, color: '#8B8A99' }}>{item.label}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: item.color }}>{item.status}</span>
-            </div>
-          ))}
-          <div style={{ marginTop: 12, background: '#1E1F2B', borderRadius: 8, padding: '9px 12px', fontSize: 11, color: '#4A4960' }}>
-            Última sincronización: {lastSync || 'hace pocos minutos'}.
-          </div>
+        <div style={{ ...card, overflow: 'hidden', padding: 0, display: 'flex', flexDirection: 'column', maxHeight: 262 }}>
+          <PorLlamar />
         </div>
       </div>
 
-      {/* Fila 3: Motivos + Donut + Actividad reciente */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+      {/* Fila 3: Próximas citas + Motivos + Sentimiento */}
+      <div style={{ display: 'grid', gridTemplateColumns: daCitas || isDemo ? '1fr 1fr 1fr' : '1fr 1fr', gap: 12 }}>
+
+        {/* Próximas citas: solo en cuentas cuyo agente agenda */}
+        {daCitas && (
+          <div style={{ ...card }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#F1F0F5', marginBottom: 12 }}>Próximas citas</div>
+            {proximas.length === 0 && (
+              <div style={{ fontSize: 11, color: '#4A4960', textAlign: 'center', padding: '12px 0' }}>No hay citas próximas</div>
+            )}
+            {proximas.map(c => {
+              const d = new Date(`${c.appointment_date}T00:00:00`)
+              const esHoy = c.appointment_date === new Date().toLocaleDateString('sv-SE')
+              return (
+                <div key={c.id} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                  <div style={{ width: 52, flexShrink: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#F1F0F5' }}>{(c.appointment_time ?? '').slice(0, 5)}</div>
+                    <div style={{ fontSize: 10, color: esHoy ? '#9B8FEF' : '#4A4960' }}>{esHoy ? 'Hoy' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</div>
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: '#C4C3D0' }}>{c.client_name || 'Sin nombre'}</div>
+                    <div style={{ fontSize: 11, color: '#4A4960', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {[c.service_name || c.reason, c.car_model].filter(Boolean).join(' · ')}
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
 
         {/* Motivo de la llamada */}
         <div style={{ ...card }}>
@@ -328,37 +359,15 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Por llamar (datos reales) · Actividad reciente (solo demo) */}
-        {!isDemo ? (
-          <div style={{ ...card, overflow: 'hidden', padding: 0, display: 'flex', flexDirection: 'column' }}>
-            <PorLlamar />
-          </div>
-        ) : (
+        {isDemo && (
         <div style={{ ...card, overflow: 'hidden' }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#F1F0F5', marginBottom: 12 }}>Actividad reciente</div>
-          {calls.length === 0 && (
-            <div style={{ fontSize: 11, color: '#4A4960', textAlign: 'center', padding: '12px 0' }}>Todavía no hay llamadas</div>
-          )}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-            {calls.slice(0, 6).map(c => {
-              const reason = c.call_reason || detectReason(c)
-              const isCita = reason === 'Pedir cita'
-              return (
-                <div key={c.call_id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                  <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#4A4960', flexShrink: 0, marginTop: 5 }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: '#C4C3D0' }}>{reason}</span>
-                      <span style={{ fontSize: 10, color: '#4A4960', flexShrink: 0, marginLeft: 4 }}>{c.start_timestamp ? fmtTime(c.start_timestamp) : ''}</span>
-                    </div>
-                    <div style={{ fontSize: 10, color: '#4A4960', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {isCita ? `Cita agendada · ${tallerName}` : `Agente ${tallerName}`}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          {calls.slice(0, 6).map(c => (
+            <div key={c.call_id} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', fontSize: 12, color: '#C4C3D0' }}>
+              <span>{c.call_reason || detectReason(c)} · {tallerName}</span>
+              <span style={{ fontSize: 10, color: '#4A4960' }}>{c.start_timestamp ? fmtTime(c.start_timestamp) : ''}</span>
+            </div>
+          ))}
         </div>
         )}
 

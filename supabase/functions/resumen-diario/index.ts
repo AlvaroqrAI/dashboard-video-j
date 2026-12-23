@@ -29,6 +29,11 @@ Deno.serve(async (req) => {
       .order('start_timestamp', { ascending: true })
 
     const lista = llamadas ?? []
+    // Sin llamadas no se manda nada: un correo vacío cada día solo molesta.
+    if (!lista.length) {
+      informe.push({ agente: ag.name, llamadas: 0, enviado: false, motivo: 'sin llamadas' })
+      continue
+    }
     const filas = lista
       .map((c) => {
         const d = ((c.raw as Record<string, any>)?.call_analysis?.custom_analysis_data ?? {}) as Record<string, unknown>

@@ -86,6 +86,13 @@ export default function Dashboard() {
   const [daCitas, setDaCitas] = useState(false)
   const [proximas, setProximas] = useState<Cita[]>([])
   const [asistente, setAsistente] = useState('Tu asistente')
+  const [activo, setActivo] = useState(true)
+  // Fecha del día: se recalcula si la pestaña sigue abierta al pasar la medianoche.
+  const [dia, setDia] = useState(() => new Date().toLocaleDateString('sv-SE'))
+  useEffect(() => {
+    const t = setInterval(() => setDia(new Date().toLocaleDateString('sv-SE')), 60000)
+    return () => clearInterval(t)
+  }, [])
   const [citasHoy, setCitasHoy] = useState({ total: 0, agente: 0 })
   const [loading, setLoading] = useState(true)
   const [lastSync, setLastSync] = useState('')
@@ -128,18 +135,29 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user) return
     supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
+      .neq('status', 'cancelled').not('call_id', 'is', null)
       .then(({ count }) => setDaCitas((count ?? 0) > 0))
-    const hoy = new Date().toLocaleDateString('sv-SE')
-    supabase.from('agents').select('assistant_name').eq('user_id', user.id).not('assistant_name', 'is', null).limit(1)
-      .then(({ data }) => { const n = data?.[0]?.assistant_name; if (n) setAsistente(String(n).replace(/\s*v\d.*$/i, '')) })
+    const hoy = dia
+    // El agente que cuenta es el activo más reciente; sin agente activo no se dice que esté atendiendo.
+    supabase.from('agents').select('assistant_name,name,status').eq('user_id', user.id).order('created_at', { ascending: false })
+      .then(({ data }) => {
+        const ag = (data ?? []).find(a => a.status === 'active') ?? null
+        setActivo(Boolean(ag))
+        const n = ag?.assistant_name || ag?.name
+        setAsistente(n ? String(n).replace(/\s*(v\d.*|\(.*\))$/i, '').trim() : 'Tu asistente')
+      })
     supabase.from('appointments').select('call_id').eq('user_id', user.id).neq('status', 'cancelled').eq('appointment_date', hoy)
       .then(({ data }) => setCitasHoy({ total: data?.length ?? 0, agente: (data ?? []).filter((c: { call_id: string | null }) => c.call_id).length }))
     supabase.from('appointments')
       .select('id,client_name,car_model,reason,service_name,appointment_date,appointment_time,status')
       .eq('user_id', user.id).neq('status', 'cancelled').gte('appointment_date', hoy)
-      .order('appointment_date').order('appointment_time').limit(6)
-      .then(({ data }) => setProximas((data ?? []) as Cita[]))
-  }, [user])
+      .order('appointment_date').order('appointment_time').limit(30)
+      .then(({ data }) => {
+        // Las de hoy que ya han pasado no son "próximas".
+        const ahora = new Date().toTimeString().slice(0, 5)
+        setProximas(((data ?? []) as Cita[]).filter(c => c.appointment_date > hoy || (c.appointment_time ?? '99').slice(0, 5) >= ahora).slice(0, 6))
+      })
+  }, [user, dia])
 
   // Solicitudes del periodo y las que siguen pendientes de llamar (se refresca al marcarlas).
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([])
@@ -151,6 +169,9 @@ export default function Dashboard() {
     return () => window.removeEventListener(SOLICITUDES_CAMBIADAS, cargar)
   }, [user, days])
   const porLlamar = solicitudes.filter(s => s.estado === 'pendiente').length
+  // El saludo usa la misma ventana que la tarjeta "Por llamar" (7 días), no el periodo elegido.
+  const hace7 = Date.now() - 7 * 86400000
+  const porLlamar7 = solicitudes.filter(s => s.estado === 'pendiente' && new Date(s.start_timestamp ?? 0).getTime() >= hace7).length
 
   const isDemo = DEMO_MODE && rawCalls.length === 0
   const calls = isDemo ? DEMO_CALLS : rawCalls
@@ -216,13 +237,15 @@ export default function Dashboard() {
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
         <div style={{ marginRight: 'auto' }}>
           <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.02em', color: '#F1F0F5' }}>
-            {saludo()}, {(profile?.full_name || '').split(' ')[0] || 'bienvenido'}
+            {saludo()}
           </div>
           <div style={{ fontSize: 13, color: '#A3A1B3', marginTop: 4 }}>
-            <span style={{ color: '#34D399' }}>{asistente} está atendiendo.</span>{' '}
+            {activo
+              ? <span style={{ color: '#34D399' }}>{asistente} está atendiendo.</span>
+              : <span style={{ color: '#FBBF24' }}>El asistente está en pausa.</span>}{' '}
             {daCitas
               ? `Hoy tienes ${citasHoy.total} ${citasHoy.total === 1 ? 'cita' : 'citas'}${citasHoy.agente ? `, ${citasHoy.agente} ${citasHoy.agente === 1 ? 'la ha dado' : 'las ha dado'} ${asistente}` : ''}.`
-              : porLlamar > 0 ? `Tienes ${porLlamar} ${porLlamar === 1 ? 'cliente esperando' : 'clientes esperando'} llamada.` : 'No tienes a nadie esperando llamada.'}
+              : porLlamar7 > 0 ? `Tienes ${porLlamar7} ${porLlamar7 === 1 ? 'cliente esperando' : 'clientes esperando'} llamada.` : 'No tienes a nadie esperando llamada.'}
           </div>
         </div>
         {[7, 30, 90].map(d => (

@@ -174,19 +174,18 @@ Deno.serve(async (req) => {
   // Retell puede mandar call_ended DESPUÉS de call_analyzed. Si ya está guardado
   // el análisis, call_ended no aporta nada y lo borraría (resumen y datos de la
   // solicitud), así que se ignora.
+  // Para que no haya carrera entre los dos avisos, call_ended nunca escribe el
+  // análisis ni raw sobre una fila existente: crea la fila si no está y, si ya
+  // está, solo actualiza los datos de la llamada.
+  let error: { message: string } | null = null
   if (event === 'call_ended') {
-    const { data: previa } = await admin
-      .from('call_logs')
-      .select('raw')
-      .eq('call_id', callId)
-      .maybeSingle()
-    const yaAnalizada = (previa?.raw as Record<string, unknown> | null)?.call_analysis
-    if (yaAnalizada) return json({ ok: true, ignored: 'call_ended_tras_analisis' })
+    const { call_summary: _s, user_sentiment: _u, call_successful: _c, raw: _r, ...basicos } = row
+    const ins = await admin.from('call_logs').upsert(row, { onConflict: 'call_id', ignoreDuplicates: true })
+    error = ins.error
+    if (!error) error = (await admin.from('call_logs').update(basicos).eq('call_id', callId)).error
+  } else {
+    error = (await admin.from('call_logs').upsert(row, { onConflict: 'call_id' })).error
   }
-
-  const { error } = await admin
-    .from('call_logs')
-    .upsert(row, { onConflict: 'call_id' })
 
   if (error) {
     console.error('[retell-webhook] error guardando call_log:', error.message)

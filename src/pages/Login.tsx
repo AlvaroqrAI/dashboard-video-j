@@ -28,6 +28,7 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    enviado.current = true
     setError(null)
     setLoading(true)
     try {
@@ -56,10 +57,17 @@ export default function Login() {
   // Si ya había una sesión guardada, directo al panel sin volver a pedir la contraseña.
   // Solo se mira una vez, al abrir la página: así no se salta el código de dos pasos.
   const sesionRevisada = useRef(false)
+  const enviado = useRef(false)
   useEffect(() => {
     if (cargandoSesion || sesionRevisada.current) return
     sesionRevisada.current = true
-    if (user && perfil) ir(perfil)
+    if (!user || !perfil || mfa || loading) return
+    const p = perfil
+    // Solo entra directo si la sesión ya cumple el nivel exigido (código de dos pasos incluido).
+    void supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
+      if (data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2') return
+      if (!enviado.current) ir(p)
+    })
   })
 
   const verificarCodigo = async (e: FormEvent) => {
